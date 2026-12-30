@@ -1,0 +1,88 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    name: Build unsigned IPA (iOS)
+    runs-on: macos-latest
+
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v4
+
+      - name: Choisir le dernier Xcode stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE_APP="$(ls -d /Applications/Xcode*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)"
+          if [ -z "$XCODE_APP" ]; then
+            echo "Aucun Xcode stable trouvé sur le runner."
+            ls /Applications | grep -i xcode || true
+            exit 1
+          fi
+          echo "Xcode choisi : $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Compiler sans signature (iOS)
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ClavierHosit.xcodeproj \
+            -scheme ClavierHosit \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build-iOS \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Empaqueter en IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find "build-iOS/Build/Products/Release-iphoneos" -maxdepth 1 -name "*.app" | head -n 1)"
+          if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
+            echo "Application introuvable dans build-iOS"
+            find "build-iOS" -name "*.app" -maxdepth 6 || true
+            exit 1
+          fi
+          echo "Application : $APP_PATH"
+          PLIST="$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST"
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST")" = "Clavier Hosit"
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")" = "1.0"
+          # L'extension clavier doit être embarquée dans l'application.
+          test -d "$APP_PATH/PlugIns/ClavierExtension.appex"
+          EXT_PLIST="$APP_PATH/PlugIns/ClavierExtension.appex/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$EXT_PLIST"
+          test "$(/usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$EXT_PLIST")" = "com.apple.keyboard-service"
+          test "$(/usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionAttributes:RequestsOpenAccess" "$EXT_PLIST")" = "false"
+          rm -rf Payload ClavierHosit.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry ClavierHosit.ipa Payload
+          rm -rf Payload
+          ls -lh ClavierHosit.ipa
+          unzip -l ClavierHosit.ipa | head -n 30
+
+      - name: Publier l'IPA en artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClavierHosit-iOS-IPA
+          path: ClavierHosit.ipa
+          if-no-files-found: error
