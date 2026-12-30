@@ -1,0 +1,316 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		000000000000000000000011 /* ClavierHositApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000A /* ClavierHositApp.swift */; };
+		000000000000000000000012 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000B /* ContentView.swift */; };
+		000000000000000000000015 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000D /* Assets.xcassets */; };
+		000000000000000000000013 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000E /* KeyboardViewController.swift */; };
+		000000000000000000000014 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000F /* KeyboardView.swift */; };
+		000000000000000000000016 /* ClavierExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* ClavierExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		00000000000000000000001F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000003;
+			remoteInfo = ClavierExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		00000000000000000000001A /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				000000000000000000000016 /* ClavierExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000004 /* ClavierHosit.app */ = {isa = PBXFileReference; lastKnownFileType = wrapper.application; path = ClavierHosit.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000005 /* ClavierExtension.appex */ = {isa = PBXFileReference; lastKnownFileType = wrapper.app-extension; path = ClavierExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000000000000000000A /* ClavierHositApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClavierHositApp.swift; sourceTree = "<group>"; };
+		00000000000000000000000B /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		00000000000000000000000C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		00000000000000000000000D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		00000000000000000000000E /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		00000000000000000000000F /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
+		000000000000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		000000000000000000000019 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		00000000000000000000001C /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000000009 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000006 /* ClavierHosit */,
+				000000000000000000000007 /* ClavierExtension */,
+				000000000000000000000008 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000006 /* ClavierHosit */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000000A /* ClavierHositApp.swift */,
+				00000000000000000000000B /* ContentView.swift */,
+				00000000000000000000000D /* Assets.xcassets */,
+				00000000000000000000000C /* Info.plist */,
+			);
+			path = ClavierHosit;
+			sourceTree = "<group>";
+		};
+		000000000000000000000007 /* ClavierExtension */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000000E /* KeyboardViewController.swift */,
+				00000000000000000000000F /* KeyboardView.swift */,
+				000000000000000000000010 /* Info.plist */,
+			);
+			path = ClavierExtension;
+			sourceTree = "<group>";
+		};
+		000000000000000000000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000004 /* ClavierHosit.app */,
+				000000000000000000000005 /* ClavierExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000000000002 /* ClavierHosit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000027 /* Build configuration list for PBXNativeTarget "ClavierHosit" */;
+			buildPhases = (
+				000000000000000000000017 /* Sources */,
+				000000000000000000000019 /* Frameworks */,
+				000000000000000000000018 /* Resources */,
+				00000000000000000000001A /* Embed App Extensions */,
+			);
+			buildRules = ();
+			dependencies = (
+				00000000000000000000001E /* PBXTargetDependency */,
+			);
+			name = ClavierHosit;
+			productName = ClavierHosit;
+			productReference = 000000000000000000000004 /* ClavierHosit.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000003 /* ClavierExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000028 /* Build configuration list for PBXNativeTarget "ClavierExtension" */;
+			buildPhases = (
+				00000000000000000000001B /* Sources */,
+				00000000000000000000001C /* Frameworks */,
+				00000000000000000000001D /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = ClavierExtension;
+			productName = ClavierExtension;
+			productReference = 000000000000000000000005 /* ClavierExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					000000000000000000000002 = {CreatedOnToolsVersion = 15.0; };
+					000000000000000000000003 = {CreatedOnToolsVersion = 15.0; };
+				};
+			};
+			buildConfigurationList = 000000000000000000000026 /* Build configuration list for PBXProject "ClavierHosit" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = fr;
+			hasScannedForEncodings = 0;
+			knownRegions = (fr, Base);
+			mainGroup = 000000000000000000000009;
+			productRefGroup = 000000000000000000000008 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000002 /* ClavierHosit */,
+				000000000000000000000003 /* ClavierExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		000000000000000000000018 /* Resources */ = {
+			isa = PBXResourcesBuildPhase; buildActionMask = 2147483647;
+			files = (000000000000000000000015 /* Assets.xcassets in Resources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000001D /* Resources */ = {
+			isa = PBXResourcesBuildPhase; buildActionMask = 2147483647;
+			files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000000000000000000017 /* Sources */ = {
+			isa = PBXSourcesBuildPhase; buildActionMask = 2147483647;
+			files = (000000000000000000000011 /* ClavierHositApp.swift in Sources */, 000000000000000000000012 /* ContentView.swift in Sources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000001B /* Sources */ = {
+			isa = PBXSourcesBuildPhase; buildActionMask = 2147483647;
+			files = (000000000000000000000013 /* KeyboardViewController.swift in Sources */, 000000000000000000000014 /* KeyboardView.swift in Sources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		00000000000000000000001E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000003 /* ClavierExtension */;
+			targetProxy = 00000000000000000000001F /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		000000000000000000000020 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		000000000000000000000021 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		000000000000000000000022 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				CODE_SIGN_STYLE = Automatic;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = ClavierHosit/Info.plist;
+				GENERATE_INFOPLIST_FILE = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hosit.clavier;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Debug;
+		};
+		000000000000000000000023 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				CODE_SIGN_STYLE = Automatic;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = ClavierHosit/Info.plist;
+				GENERATE_INFOPLIST_FILE = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hosit.clavier;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Release;
+		};
+		000000000000000000000024 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = ClavierExtension/Info.plist;
+				GENERATE_INFOPLIST_FILE = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hosit.clavier.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Debug;
+		};
+		000000000000000000000025 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = ClavierExtension/Info.plist;
+				GENERATE_INFOPLIST_FILE = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hosit.clavier.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		000000000000000000000026 /* Build configuration list for PBXProject "ClavierHosit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (000000000000000000000020 /* Debug */, 000000000000000000000021 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000027 /* Build configuration list for PBXNativeTarget "ClavierHosit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (000000000000000000000022 /* Debug */, 000000000000000000000023 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000028 /* Build configuration list for PBXNativeTarget "ClavierExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (000000000000000000000024 /* Debug */, 000000000000000000000025 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 000000000000000000000001 /* Project object */;
+}
