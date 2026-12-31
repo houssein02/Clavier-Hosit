@@ -11,26 +11,25 @@ struct KeyboardView: View {
     private var fg: Color { palette.fg }
     private var symbolFg: Color { palette.symbol }
 
-    /// Même taille et même format que la photo de Hosit : 5 rangées
-    /// de 43 pt, barre Message entière visible au-dessus.
-    /// Page 123 française : 4 rangées au total, touches plus hautes
-    /// (55 pt), même hauteur totale. Page #+= : 5 rangées avec la
-    /// rangée du bas ABC, donc 43 pt comme les lettres. En 1.3 les
-    /// rangées #+= faisaient 55 pt : la rangée du bas avec ABC
-    /// était coupée, comme sur la photo de Hosit.
-    private var rowHeight: CGFloat {
-        model.page == .numbers && !model.arabic ? 55 : 43
-    }
-    private let rowSpacing: CGFloat = 6
+    /// Taille mesurée sur la photo de Hosit (1290x2796, @3x, donc
+    /// 430x932 pt) : rangée chiffres 37 pt, rangées lettres et bas
+    /// 46 pt, clavier 296 pt du fond au bas des touches, barre
+    /// Message entière au-dessus. En 1.4 : 248 pt, rangées 43 pt,
+    /// trop petit selon Hosit. Ici clavier 290 pt, rangée chiffres
+    /// 42 pt, autres rangées 51 pt, lettres 23 pt : touches plus
+    /// grandes que la photo, barre Message toujours entière.
+    /// Page 123 (français et arabe) : 4 rangées de 64 pt, même
+    /// hauteur totale. Page #+= : 5 rangées, rangée du bas ABC.
+    private let digitRowHeight: CGFloat = 42
+    private let rowHeight: CGFloat = 51
+    private let numbersRowHeight: CGFloat = 64
+    private let rowSpacing: CGFloat = 7
 
     // État de l'appui long (bulle bleue) pour les touches et les émojis.
     @State private var pressedKeyID: String?
     @State private var pressStart: Date?
     @State private var pressWork: DispatchWorkItem?
     @State private var popupKeyID: String?
-    // Touche agrandie à l'appui, comme Apple.
-    @State private var previewLabel: String?
-    @State private var previewAnchor: CGPoint = .zero
 
     var body: some View {
         GeometryReader { geo in
@@ -38,14 +37,22 @@ struct KeyboardView: View {
                 VStack(spacing: rowSpacing) {
                     switch model.page {
                     case .letters:
-                        ForEach(rows.indices, id: \.self) { i in rowView(rows[i], rowID: "r\(i)") }
-                        rowView(bottomRow, rowID: "bottom")
+                        ForEach(rows.indices, id: \.self) { i in
+                            rowView(rows[i], rowID: "r\(i)",
+                                    height: i == 0 ? digitRowHeight : rowHeight)
+                        }
+                        rowView(bottomRow, rowID: "bottom", height: rowHeight)
                     case .numbers:
-                        ForEach(numberRows.indices, id: \.self) { i in rowView(numberRows[i], rowID: "n\(i)") }
-                        rowView(bottomRow, rowID: "bottom")
+                        ForEach(numberRows.indices, id: \.self) { i in
+                            rowView(numberRows[i], rowID: "n\(i)", height: numbersRowHeight)
+                        }
+                        rowView(bottomRow, rowID: "bottom", height: numbersRowHeight)
                     case .symbols:
-                        ForEach(symbolRows.indices, id: \.self) { i in rowView(symbolRows[i], rowID: "s\(i)") }
-                        rowView(bottomRow, rowID: "bottom")
+                        ForEach(symbolRows.indices, id: \.self) { i in
+                            rowView(symbolRows[i], rowID: "s\(i)",
+                                    height: i == 0 ? digitRowHeight : rowHeight)
+                        }
+                        rowView(bottomRow, rowID: "bottom", height: rowHeight)
                     case .emojis:
                         emojiPage
                         emojiCategoryBar
@@ -54,13 +61,13 @@ struct KeyboardView: View {
                         themeBottomBar
                     }
                 }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 4)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(bg)
 
-                if let label = previewLabel, model.popup == nil {
-                    keyPreview(label, in: geo.size)
+                if let preview = model.keyPreview, model.popup == nil {
+                    keyPreviewView(preview, in: geo.size)
                 }
                 if let popup = model.popup {
                     popupView(popup, in: geo.size)
@@ -120,31 +127,44 @@ struct KeyboardView: View {
         .allowsHitTesting(false)
     }
 
-    /// Touche agrandie au-dessus du doigt à l'appui, comme Apple.
-    private func keyPreview(_ label: String, in size: CGSize) -> some View {
-        let width: CGFloat = 58
-        let height: CGFloat = 66
-        let x = min(max(previewAnchor.x - width / 2, 2), max(2, size.width - width - 2))
-        let y = max(2, previewAnchor.y - height - 16)
+    /// Touche agrandie au-dessus du doigt à chaque appui, comme la
+    /// vidéo de Hosit (e, c, g, h, k ressortent en grand au-dessus
+    /// de la touche, lettre bien visible). Plus grande qu'en 1.4
+    /// (64x82 pt, lettre 40 pt, bordure et ombre marquées : en 1.4
+    /// blanc sur blanc sans bordure, on ne la voyait pas), ancrée
+    /// au centre de la touche, gardée 0,18 s après le relâchement.
+    private func keyPreviewView(_ preview: KeyPreview, in size: CGSize) -> some View {
+        let width: CGFloat = 64
+        let height: CGFloat = 82
+        let x = min(max(preview.anchor.x - width / 2, 2), max(2, size.width - width - 2))
+        // anchor.y = haut de la touche : l'aperçu finit juste au-dessus.
+        // Rangée chiffres en haut : pas de place au-dessus, l'aperçu
+        // recouvre les rangées du haut, bien visible quand même.
+        let y = max(2, preview.anchor.y - height - 2)
         return ZStack(alignment: .top) {
-            RoundedRectangle(cornerRadius: 10)
+            RoundedRectangle(cornerRadius: 11)
                 .fill(palette.key)
-                .shadow(color: .black.opacity(0.28), radius: 8, y: 3)
-            Text(label)
-                .font(.system(size: 34))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11)
+                        .stroke(Color.gray.opacity(0.45), lineWidth: 1))
+                .shadow(color: .black.opacity(0.35), radius: 9, y: 3)
+            Text(preview.label)
+                .font(.system(size: preview.label.count > 2 ? 22 : 40))
                 .foregroundColor(fg)
-                .padding(.top, 8)
+                .padding(.top, 10)
             Triangle()
                 .fill(palette.key)
-                .frame(width: 20, height: 12)
+                .frame(width: 22, height: 13)
                 .rotationEffect(.degrees(180))
-                .offset(x: min(max(previewAnchor.x - x - width / 2, -width / 2 + 12), width / 2 - 12),
+                .offset(x: min(max(preview.anchor.x - x - width / 2, -width / 2 + 13), width / 2 - 13),
                         y: height - 2)
         }
         .frame(width: width, height: height)
         .offset(x: x, y: y)
         .allowsHitTesting(false)
         .zIndex(5)
+        .transition(.scale(scale: 0.7, anchor: .bottom).combined(with: .opacity))
+        .animation(.easeOut(duration: 0.09), value: preview.token)
     }
 
     // MARK: - Rangées
@@ -203,24 +223,21 @@ struct KeyboardView: View {
         return [digits, r1, r2, r3]
     }
 
+    /// Page 123 comme la photo Apple de Hosit, français et arabe
+    /// même structure en 2 pages (demandé en 1.5 pour l'arabe) :
+    /// chiffres / - / : ; ( ) € & @ " / #+= . , ? ! ' effacer.
+    /// Arabe : chiffres ١ à ٠ (chiffres occidentaux en petit),
+    /// ponctuation arabe ، ؟ ؛, retour bleu en bas.
     private var numberRows: [[Key]] {
         if model.arabic {
-            let r1 = zip(["١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "٠"],
-                         ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]).map { letter($0.0, $0.1) }
-            let r2 = ["،", "؟", "؛", ".", "-", "/", ":", "(", ")", "٪"].map { letter($0) }
-            let accents = ["َ", "ِ", "ُ", "ّ", "ْ", "ً", "ٍ", "ٌ", "ٰ"].map { harakat($0) }
-                + [letter("ـ")]
-            let r3: [Key] = [
-                Key(label: "#+=", action: .numbers, flex: 1.35, special: true),
-                letter("."), letter("،"), letter("؟"), letter("!"), letter("'"),
-                letter("_"), letter("+"), letter("="),
-                Key(label: "⌫", action: .delete, flex: 1.35, special: true)
-            ]
-            return [r1, r2, accents, r3]
+            let digits = zip(["١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "٠"],
+                             ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]).map { letter($0.0, $0.1) }
+            let r2 = zip(["-", "/", ":", "؛", "(", ")", "€", "&", "@", "\""],
+                         ["–", "\\", "", "،", "[", "]", "$", "§", "", "\""]).map {
+                letter($0.0, $0.1.isEmpty ? nil : $0.1)
+            }
+            return [digits, r2, symbolBottomRow(pageKey: "#+=", action: .symbols)]
         }
-        // Page 123 exactement comme la photo de Hosit (Apple) :
-        // chiffres / - / : ; ( ) € & @ " / #+= . , ? ! ' effacer.
-        // Symboles en petit en haut à droite comme la photo.
         let digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map { letter($0) }
         let r2 = zip(["-", "/", ":", ";", "(", ")", "€", "&", "@", "\""],
                      ["–", "\\", "", "~", "[", "]", "$", "§", "", "\""]).map {
@@ -229,11 +246,25 @@ struct KeyboardView: View {
         return [digits, r2, symbolBottomRow(pageKey: "#+=", action: .symbols)]
     }
 
-    /// Page #+= exactement comme la photo de Hosit (Apple) :
-    /// chiffres / [ ] { } # % ^ * + = / _ \ | ~ < > $ £ ¥ • /
-    /// 123 . , ? ! ' effacer. Symboles en petit comme la photo.
+    /// Page #+= comme la photo Apple de Hosit, français et arabe
+    /// même structure : chiffres / [ ] { } # % ^ * + = /
+    /// _ \ | ~ < > $ £ ¥ • / 123 . , ? ! ' effacer.
+    /// Arabe : chiffres ١ à ٠, ٪ à la place de %, ، ؟ à la place
+    /// de , ?. Symboles en petit comme les photos, retour bleu.
     private var symbolRows: [[Key]] {
-        if model.arabic { return numberRows }
+        if model.arabic {
+            let digits = zip(["١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "٠"],
+                             ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]).map { letter($0.0, $0.1) }
+            let r2 = zip(["[", "]", "{", "}", "#", "٪", "^", "*", "+", "="],
+                         ["", "", "", "", "", "%", "", "†", "±", "≠"]).map {
+                letter($0.0, $0.1.isEmpty ? nil : $0.1)
+            }
+            let r3 = zip(["_", "\\", "|", "~", "<", ">", "$", "£", "¥", "•"],
+                         ["", "", "", "", "", "", "€", "€", "€", "."]).map {
+                letter($0.0, $0.1.isEmpty ? nil : $0.1)
+            }
+            return [digits, r2, r3, symbolBottomRow(pageKey: "123", action: .numbers)]
+        }
         let digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map { letter($0) }
         let r2 = zip(["[", "]", "{", "}", "#", "%", "^", "*", "+", "="],
                      ["", "", "", "", "", "‰", "", "†", "±", "≠"]).map {
@@ -251,6 +282,13 @@ struct KeyboardView: View {
     private func symbolBottomRow(pageKey: String, action: Key.Action) -> [Key] {
         func wide(_ label: String, _ symbol: String? = nil) -> Key {
             Key(label: label, symbol: symbol, action: .text(label), flex: 1.35)
+        }
+        if model.arabic {
+            return [
+                Key(label: pageKey, action: action, flex: 1.35, special: true),
+                wide(".", "…"), wide("،"), wide("؟"), wide("!"), wide("'"),
+                Key(label: "⌫", action: .delete, flex: 1.35, special: true)
+            ]
         }
         return [
             Key(label: pageKey, action: action, flex: 1.35, special: true),
@@ -270,7 +308,7 @@ struct KeyboardView: View {
         // pages 123 et #+=, c'est / avec engrenage, comme les photos.
         // Appui long = bulle avec ⚙ (⚙ ouvre les thèmes).
         let onSymbols = model.page == .numbers || model.page == .symbols
-        let punct = model.arabic ? "،" : (onSymbols ? "/" : ",")
+        let punct = onSymbols ? "/" : (model.arabic ? "،" : ",")
         keys.append(Key(label: punct, symbol: "⚙",
                         action: .text(punct), flex: 0.85, special: true))
         keys.append(Key(label: "😊", action: .emojis, flex: 1.05, special: true))
@@ -292,18 +330,19 @@ struct KeyboardView: View {
 
     // MARK: - Touches
 
-    private func rowView(_ keys: [Key], rowID: String) -> some View {
+    private func rowView(_ keys: [Key], rowID: String, height: CGFloat) -> some View {
         GeometryReader { geo in
             let spacing: CGFloat = 5
             let totalFlex = keys.reduce(0) { $0 + $1.flex }
             let unit = (geo.size.width - spacing * CGFloat(keys.count - 1)) / totalFlex
             HStack(spacing: spacing) {
                 ForEach(Array(keys.enumerated()), id: \.offset) { index, key in
-                    keyView(key, id: "\(rowID)-\(index)").frame(width: unit * key.flex)
+                    keyView(key, id: "\(rowID)-\(index)", height: height)
+                        .frame(width: unit * key.flex)
                 }
             }
         }
-        .frame(height: rowHeight)
+        .frame(height: height)
     }
 
     private func displayLabel(_ key: Key) -> String {
@@ -314,11 +353,11 @@ struct KeyboardView: View {
     }
 
     @ViewBuilder
-    private func keyView(_ key: Key, id: String) -> some View {
+    private func keyView(_ key: Key, id: String, height: CGFloat) -> some View {
         if case .space = key.action {
             spaceKeyView
         } else {
-            normalKeyView(key, id: id)
+            normalKeyView(key, id: id, height: height)
         }
     }
 
@@ -331,7 +370,7 @@ struct KeyboardView: View {
                 .fill(keyBg)
                 .shadow(color: .black.opacity(palette.isDark ? 0 : 0.25), radius: 0, y: 1)
             Text(model.arabic ? "AR" : "FR")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(symbolFg)
                 .padding(.leading, 8)
                 .padding(.bottom, 5)
@@ -355,51 +394,65 @@ struct KeyboardView: View {
         }
     }
 
-    private func normalKeyView(_ key: Key, id: String) -> some View {
+    private func normalKeyView(_ key: Key, id: String, height: CGFloat) -> some View {
         let isShiftActive: Bool = {
             if case .shift = key.action { return model.shifted || model.capsLock }
             return false
         }()
         let isPressed = pressedKeyID == id
-        return ZStack(alignment: .topTrailing) {
-            RoundedRectangle(cornerRadius: 7)
-                .fill(key.accent ? Color(hex: 0x007AFF)
-                      : isShiftActive ? palette.accent : (key.special ? specialBg : keyBg))
-                .shadow(color: .black.opacity(palette.isDark ? 0 : 0.25), radius: 0, y: 1)
-            if isPressed && !isShiftActive && !key.accent {
-                RoundedRectangle(cornerRadius: 7)
-                    .fill(Color.gray.opacity(0.35))
+        return GeometryReader { geo in
+            // Haut-centre de la touche dans le repère du clavier
+            // entier : l'aperçu agrandi se pose juste au-dessus,
+            // centré sur la touche, pas sur le bout du doigt.
+            let frame = geo.frame(in: .named("keyboard"))
+            let anchor = CGPoint(x: frame.midX, y: frame.minY)
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(key.accent ? Color(hex: 0x007AFF)
+                          : isShiftActive ? palette.accent : (key.special ? specialBg : keyBg))
+                    .shadow(color: .black.opacity(palette.isDark ? 0 : 0.25), radius: 0, y: 1)
+                if isPressed && !isShiftActive && !key.accent {
+                    // Léger gris sur la touche appuyée, comme la vidéo :
+                    // la touche agrandie au-dessus reste blanche.
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color.gray.opacity(0.20))
+                }
+                keyLabel(key, isShiftActive: isShiftActive, height: height)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let symbol = key.symbol {
+                    Text(symbol)
+                        .font(.system(size: 10))
+                        .foregroundColor(symbolFg)
+                        .padding(.top, 3)
+                        .padding(.trailing, 4)
+                }
             }
-            keyLabel(key, isShiftActive: isShiftActive)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if let symbol = key.symbol {
-                Text(symbol)
-                    .font(.system(size: 9))
-                    .foregroundColor(symbolFg)
-                    .padding(.top, 2)
-                    .padding(.trailing, 4)
-            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .contentShape(Rectangle())
+            .scaleEffect(isPressed ? 1.05 : 1)
+            .zIndex(isPressed ? 2 : 0)
+            .animation(.easeOut(duration: 0.08), value: isPressed)
+            .gesture(keyGesture(key, id: id, anchor: anchor))
         }
-        .contentShape(Rectangle())
-        .scaleEffect(isPressed ? 1.07 : 1)
-        .zIndex(isPressed ? 2 : 0)
-        .animation(.easeOut(duration: 0.08), value: isPressed)
-        .gesture(keyGesture(key, id: id))
     }
 
     /// Appui simple = touche. Appui long = bulle au-dessus avec plus
     /// de lettres, sélection bleue, glisser pour choisir, relâcher
     /// pour écrire. Français et arabe, comme la photo de Hosit.
-    private func keyGesture(_ key: Key, id: String) -> some Gesture {
+    private func keyGesture(_ key: Key, id: String, anchor: CGPoint) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("keyboard"))
             .onChanged { value in
                 if pressedKeyID != id {
                     pressedKeyID = id
                     pressStart = Date()
                     popupKeyID = nil
-                    if case .text = key.action {
-                        previewLabel = displayLabel(key)
-                        previewAnchor = value.startLocation
+                    // Touche agrandie à chaque appui, français, arabe,
+                    // chiffres et symboles, comme la vidéo de Hosit.
+                    switch key.action {
+                    case .space, .emojis, .theme, .globe, .language, .harakat:
+                        break
+                    default:
+                        model.showKeyPreview(label: displayLabel(key), anchor: anchor)
                     }
                     scheduleKeyLongPress(key, id: id, anchor: value.startLocation)
                 } else if popupKeyID == id {
@@ -417,7 +470,10 @@ struct KeyboardView: View {
                 let duration = pressStart.map { Date().timeIntervalSince($0) } ?? 0
                 let moved = abs(value.translation.width) > 30
                     || abs(value.translation.height) > 30
-                previewLabel = nil
+                // Gardée 0,18 s après le relâchement : en 1.4 elle
+                // disparaissait au relâchement, invisible en frappe
+                // rapide. La bulle d'appui long la remplace.
+                model.hideKeyPreview(after: 0.18)
                 if popupKeyID == id, let popup = model.popup {
                     model.insertPopupOption(popup.options[popup.selected])
                 } else if !moved {
@@ -459,8 +515,9 @@ struct KeyboardView: View {
     private func longPressOptions(for key: Key) -> [String] {
         guard case .text(let value) = key.action else { return [] }
         if key.symbol == "⚙" {
+            if value == "/" { return ["/", "\\", "|", "⚙"] }
             if model.arabic { return ["،", "؛", "؟", "⚙"] }
-            return value == "/" ? ["/", "\\", "|", "⚙"] : [",", ";", ":", "⚙"]
+            return [",", ";", ":", "⚙"]
         }
         var options: [String]
         if model.arabic {
@@ -594,6 +651,7 @@ struct KeyboardView: View {
         case "٨": return ["٨", "8"]
         case "٩": return ["٩", "9"]
         case "٠": return ["٠", "0"]
+        case "٪": return ["٪", "%", "‰"]
         default:
             if harakat.contains(value) {
                 return [value] + harakat.filter { $0 != value }
@@ -604,30 +662,32 @@ struct KeyboardView: View {
                (0x0621...0x064A).contains(scalar.value) {
                 return [value] + harakat.map { value + $0 }
             }
-            return [value]
+            // Symboles des pages 123 et #+= arabes : mêmes choix
+            // qu'en français (€ $ £ ¥, crochets, etc.).
+            return frenchOptions(for: value)
         }
     }
 
     /// Libellés en contour comme les photos.
     @ViewBuilder
-    private func keyLabel(_ key: Key, isShiftActive: Bool) -> some View {
+    private func keyLabel(_ key: Key, isShiftActive: Bool, height: CGFloat) -> some View {
         let color = (isShiftActive || key.accent) ? Color.white : fg
         switch key.action {
         case .shift:
             Image(systemName: model.capsLock ? "capslock" : "shift")
-                .font(.system(size: 18, weight: .regular))
+                .font(.system(size: 20, weight: .regular))
                 .foregroundColor(color)
         case .delete:
             Image(systemName: "delete.left")
-                .font(.system(size: 19, weight: .regular))
+                .font(.system(size: 21, weight: .regular))
                 .foregroundColor(color)
         case .emojis:
             Image(systemName: "face.smiling")
-                .font(.system(size: 21, weight: .regular))
+                .font(.system(size: 23, weight: .regular))
                 .foregroundColor(color)
         case .returnKey:
             Image(systemName: "return")
-                .font(.system(size: 18, weight: .regular))
+                .font(.system(size: 20, weight: .regular))
                 .foregroundColor(color)
         case .globe:
             Image(systemName: "globe")
@@ -635,7 +695,7 @@ struct KeyboardView: View {
                 .foregroundColor(color)
         default:
             Text(displayLabel(key))
-                .font(.system(size: key.label.count > 2 ? 16 : (rowHeight > 43 ? 24 : 20)))
+                .font(.system(size: key.label.count > 2 ? 17 : (height >= 64 ? 25 : (height <= 42 ? 21 : 23))))
                 .foregroundColor(color)
         }
     }
@@ -665,7 +725,7 @@ struct KeyboardView: View {
     /// long montre les teintes de peau en bulle bleue.
     private var emojiPage: some View {
         EmojiCollectionView(sections: allEmojiSections, model: model)
-            .frame(height: rowHeight * 4 + 18)
+            .frame(height: 220)
     }
 
     /// Barre des catégories en bas, comme la photo.
@@ -729,7 +789,7 @@ struct KeyboardView: View {
             .padding(.horizontal, 2)
             .padding(.vertical, 2)
         }
-        .frame(height: rowHeight * 4 + 18)
+        .frame(height: 220)
     }
 
     private func themeCard(_ theme: KeyPadTheme) -> some View {
@@ -821,7 +881,7 @@ struct EmojiCollectionView: UIViewRepresentable {
     func makeUIView(context: Context) -> UICollectionView {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
-        layout.itemSize = CGSize(width: 50, height: 44)
+        layout.itemSize = CGSize(width: 54, height: 52)
         layout.minimumLineSpacing = 3
         layout.minimumInteritemSpacing = 3
         layout.sectionInset = UIEdgeInsets(top: 2, left: 4, bottom: 2, right: 4)
@@ -983,13 +1043,13 @@ struct EmojiCollectionView: UIViewRepresentable {
     }
 }
 
-/// Cellule émoji : émoji plus grand, taille Apple (36 pt).
+/// Cellule émoji : émoji plus grand, taille Apple (38 pt).
 final class EmojiCell: UICollectionViewCell {
     let label = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        label.font = .systemFont(ofSize: 36)
+        label.font = .systemFont(ofSize: 38)
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.7

@@ -1,17 +1,26 @@
 # KeyPad
 
-Clavier iPhone français AZERTY et arabe, version 1.4 :
+Clavier iPhone français AZERTY et arabe, version 1.5 :
 
 - Toutes les touches blanches, fond gris clair, comme les photos de
   Hosit, pas de touches gris foncé (thème « Apple (automatique) »
   par défaut, toujours blanc même en mode sombre du téléphone)
-- Clavier exactement de la taille et du format de la photo de
-  Hosit (248 pt, 5 rangées) : la barre Message reste entière
-  visible au-dessus du clavier, pas réduite. Toutes les pages
-  ont leur rangée du bas complète, touche ABC dans la page #+=
-  pour revenir direct aux lettres (en 1.3 elle était coupée)
-- Touche agrandie au-dessus du doigt à l'appui, comme Apple,
-  appui long plus rapide (bulle après 0,20 s)
+- Clavier agrandi exactement comme la photo de Hosit, mesurée
+  (1290x2796, @3x) : rangée chiffres 37 pt, rangées lettres
+  46 pt, clavier 296 pt, barre Message entière au-dessus.
+  Ici 290 pt, chiffres 42 pt, autres rangées 51 pt, lettres
+  23 pt (en 1.4 : 248 pt, rangées 43 pt, trop petit selon
+  Hosit). Barre Message toujours entière visible. Toutes les
+  pages ont leur rangée du bas complète, touche ABC / أبج dans
+  les pages 123 et #+= pour revenir direct aux lettres
+- Touche agrandie au-dessus du doigt à chaque appui, comme la
+  vidéo de Hosit (e, c, g, h, k en grand), français, arabe,
+  chiffres et symboles : aperçu 64x82 pt, lettre 40 pt,
+  bordure et ombre, centré sur la touche, gardé 0,18 s après
+  le relâchement. En 1.4 il était blanc sur blanc et ne
+  durait que le toucher : invisible en frappe rapide, masqué
+  après 0,20 s par la bulle d'appui long. Appui long rapide
+  (bulle après 0,20 s), la bulle remplace l'aperçu
 - Rangée chiffres 1 à 0 en haut, symboles en petit sur les touches,
   majuscule, effacer, 123, virgule, point, retour
 - Page 123 exactement comme la photo Apple de Hosit : chiffres /
@@ -31,12 +40,18 @@ Clavier iPhone français AZERTY et arabe, version 1.4 :
 - Clavier arabe exactement comme la photo de Hosit : chiffres 1 à 0,
   ض ص ث ق ف غ ع ه خ ح ج / ش س ي ب ل ا ت ن م ك ة /
   ء ظ ط ذ د ز ر و ى + effacer large, symboles en petit comme la
-  photo, touche voyelles (harakat) en bas, page 123 arabe
+  photo, touche voyelles (harakat) en bas. Symboles arabes en
+  2 pages comme en français (1.5) : 123 = chiffres ١ à ٠ /
+  - / : ؛ ( ) € & @ " / #+= . ، ؟ ! ' effacer ; #+= = chiffres
+  ١ à ٠ / [ ] { } # ٪ ^ * + = / _ \ | ~ < > $ £ ¥ • /
+  123 . ، ؟ ! ' effacer, retour bleu, أبج pour revenir aux
+  lettres. Harakat toujours par la touche voyelles et l'appui
+  long sur les lettres
 - Tous les émojis complets, liste officielle Unicode Emoji 17.0 :
   3 953 émojis accessibles (3 944 séquences fully-qualified + 9
   composants), familles, métiers, séquences ZWJ, drapeaux,
   symboles, sans rien oublier. Grille de 1 923 émojis de base
-  plus grands, taille Apple (36 pt), 4 rangées, défilement
+  plus grands, taille Apple (38 pt), 4 rangées, défilement
   horizontal au doigt corrigé en 1.4 (grille UIKit, en 1.3 les
   émojis ne défilaient pas du tout), catégories en
   bas (récents, smileys et personnes, animaux et nature,

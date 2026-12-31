@@ -26,10 +26,11 @@ struct ContentView: View {
                     Label("Français AZERTY, chiffres 1 à 0 en haut", systemImage: "keyboard")
                     Label("Toutes les touches blanches, fond gris clair, comme tes photos", systemImage: "circle.lefthalf.filled")
                     Label("FR / AR en petite taille dans l'espace : toucher, glisser ou appui long pour changer de langue", systemImage: "globe")
-                    Label("Clavier arabe comme ta photo, touche voyelles en bas", systemImage: "character.book.closed")
+                    Label("Clavier arabe comme ta photo, touche voyelles en bas, symboles en 2 pages 123 et #+= comme en français", systemImage: "character.book.closed")
                     Label("Tous les émojis, 3 953 avec les teintes de peau en appui long, catégories en bas, défilement horizontal", systemImage: "face.smiling")
                     Label("Appui long sur une touche = bulle avec plus de lettres, sélection bleue, français et arabe", systemImage: "hand.tap")
-                    Label("Clavier moins haut : la barre d'écriture reste entière visible", systemImage: "rectangle.compress.vertical")
+                    Label("Clavier agrandi comme ta photo, touches plus grandes, barre d'écriture entière visible", systemImage: "rectangle.expand.vertical")
+                    Label("Touche agrandie au-dessus du doigt à chaque appui, comme ta vidéo", systemImage: "hand.tap.fill")
                     Label("Appui long sur la virgule ⚙ = changer le thème", systemImage: "paintpalette")
                 }
                 Section("Essayer ici") {
@@ -40,7 +41,7 @@ struct ContentView: View {
                     Text("Sans internet. Rien de ce que tu écris ne sort de ton iPhone. Aucun accès complet demandé.")
                 }
                 Section {
-                    Text("KeyPad version 1.4")
+                    Text("KeyPad version 1.5")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
