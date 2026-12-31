@@ -18,18 +18,18 @@ struct ContentView: View {
                     ForEach(KeyPadTheme.allCases) { choice in
                         themeRow(choice)
                     }
-                    Text("Le thème choisi ici est ton aperçu. Pour l'appliquer dans le clavier : appui long sur la virgule 🎨 dans KeyPad, puis choisis le même thème.")
+                    Text("Le thème choisi ici est ton aperçu. Pour l'appliquer dans le clavier : appui long sur la virgule ⚙ dans KeyPad, puis choisis le même thème.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 Section("Ton clavier") {
                     Label("Français AZERTY, chiffres 1 à 0 en haut", systemImage: "keyboard")
-                    Label("Couleurs du clavier iPhone d'origine, clair et sombre", systemImage: "circle.lefthalf.filled")
-                    Label("Arabe dans la barre d'espace : bouton عربي / FR ou glisser sur l'espace", systemImage: "globe")
-                    Label("Clavier arabe comme Apple d'origine, majuscule = voyelles", systemImage: "character.book.closed")
-                    Label("Tous les émojis, catégories en bas comme Apple", systemImage: "face.smiling")
+                    Label("Toutes les touches blanches, fond gris clair, comme tes photos", systemImage: "circle.lefthalf.filled")
+                    Label("FR / AR en petite taille dans l'espace : toucher, glisser ou appui long pour changer de langue", systemImage: "globe")
+                    Label("Clavier arabe comme ta photo, touche voyelles en bas", systemImage: "character.book.closed")
+                    Label("Tous les émojis taille Apple, catégories en bas, défilement horizontal", systemImage: "face.smiling")
                     Label("Appui long sur une touche = le symbole en petit", systemImage: "hand.tap")
-                    Label("Appui long sur la virgule 🎨 = changer le thème", systemImage: "paintpalette")
+                    Label("Appui long sur la virgule ⚙ = changer le thème", systemImage: "paintpalette")
                 }
                 Section("Essayer ici") {
                     TextField("Écris quelque chose…", text: $test, axis: .vertical)
@@ -39,7 +39,7 @@ struct ContentView: View {
                     Text("Sans internet. Rien de ce que tu écris ne sort de ton iPhone. Aucun accès complet demandé.")
                 }
                 Section {
-                    Text("KeyPad version 1.1")
+                    Text("KeyPad version 1.2")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
