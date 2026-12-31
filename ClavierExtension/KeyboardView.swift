@@ -512,7 +512,8 @@ struct KeyboardView: View {
             return
         }
         let options = longPressOptions(for: key)
-        guard options.count > 1 else { return }
+        // Un seul autre choix suffit (ex. L = juste @).
+        guard !options.isEmpty else { return }
         let work = DispatchWorkItem {
             popupKeyID = id
             model.showPopup(options: options, anchor: anchor, isEmoji: false)
@@ -521,34 +522,48 @@ struct KeyboardView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.10, execute: work)
     }
 
-    /// Plus de lettres en appui long : accents français, formes
-    /// arabes et harakat, symboles en petit, comme Apple.
+    /// Appui long : juste les AUTRES lettres ou symboles, sans
+    /// la lettre elle-même (demandé par Hosit : L = juste @,
+    /// toutes les touches, français, arabe, chiffres, symboles).
+    /// Accents français, formes arabes et harakat, symbole en
+    /// petit de la touche inclus.
     private func longPressOptions(for key: Key) -> [String] {
         guard case .text(let value) = key.action else { return [] }
-        if key.symbol == "⚙" {
-            if value == "/" { return ["/", "\\", "|", "⚙"] }
-            if model.arabic { return ["،", "؛", "؟", "⚙"] }
-            return [",", ";", ":", "⚙"]
-        }
         var options: [String]
-        if model.arabic {
-            options = arabicOptions(for: value)
+        if key.symbol == "⚙" {
+            if value == "/" {
+                options = ["/", "\\", "|", "⚙"]
+            } else if model.arabic {
+                options = ["،", "؛", "؟", "⚙"]
+            } else {
+                options = [",", ";", ":", "⚙"]
+            }
         } else {
-            options = frenchOptions(for: value)
+            if model.arabic {
+                options = arabicOptions(for: value)
+            } else {
+                options = frenchOptions(for: value)
+            }
+            if let symbol = key.symbol, !options.contains(symbol) {
+                options.append(symbol)
+            }
         }
-        if let symbol = key.symbol, !options.contains(symbol) {
-            options.append(symbol)
-        }
-        if !model.arabic && (model.shifted || model.capsLock) {
+        let shifted = !model.arabic && (model.shifted || model.capsLock)
+        if shifted {
             options = options.map { $0.uppercased() }
         }
+        // Retirer la touche elle-même (majuscule comprise), garder
+        // les autres choix dans l'ordre, sans doublon.
+        let base = shifted ? value.uppercased() : value
+        var seen = Set<String>()
+        options = options.filter { $0 != base && seen.insert($0).inserted }
         return Array(options.prefix(10))
     }
 
     /// Choix d'appui long comme le clavier Apple français, sans
-    /// lettres en trop (1.6 : L donne juste l et @, le symbole en
-    /// petit de la touche, comme demandé par Hosit ; avant il y
-    /// avait aussi ł et ľ). Chaque touche vérifiée.
+    /// lettres en trop (L : juste @ après retrait de la lettre,
+    /// avant il y avait aussi ł et ľ). Chaque touche vérifiée.
+    /// La lettre elle-même est retirée dans longPressOptions.
     private func frenchOptions(for value: String) -> [String] {
         switch value.lowercased() {
         case "a": return ["a", "à", "á", "â", "ä", "æ", "ã", "å"]

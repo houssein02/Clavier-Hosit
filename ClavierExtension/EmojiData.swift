@@ -22,8 +22,11 @@ struct EmojiItem: Identifiable {
     let value: String
     let variants: [String]
     var id: String { value }
-    /// Base + variantes, pour la bulle d'appui long.
-    var options: [String] { [value] + variants }
+    /// Bulle d'appui long : juste les autres teintes, sans
+    /// l'émoji lui-même (demandé par Hosit, comme les lettres).
+    var options: [String] { variants }
+    /// Base + variantes, pour retrouver les teintes d'un récent.
+    var allOptions: [String] { [value] + variants }
 }
 
 struct EmojiCategory: Identifiable {
@@ -517,13 +520,14 @@ enum EmojiCatalog {
 
 
     /// Base + variantes pour chaque émoji, pour les récents :
-    /// l'appui long sur un émoji récent montre aussi ses teintes.
+    /// l'appui long sur un émoji récent montre les autres
+    /// teintes (la sienne est retirée dans KeyboardView).
     static let optionsByValue: [String: [String]] = {
         var result: [String: [String]] = [:]
         for category in categories {
             for item in category.items {
-                for option in item.options {
-                    result[option] = item.options
+                for option in item.allOptions {
+                    result[option] = item.allOptions
                 }
             }
         }
