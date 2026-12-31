@@ -19,7 +19,7 @@ final class KeyboardViewController: UIInputViewController {
             host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             host.view.topAnchor.constraint(equalTo: view.topAnchor),
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            // Clavier moins haut (1.3) : 248 pt au lieu de 302, pour que
+            // Même taille que la photo de Hosit : 248 pt, pour que
             // la barre d'écriture reste entière visible au-dessus.
             view.heightAnchor.constraint(equalToConstant: 248)
         ])
