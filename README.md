@@ -9,6 +9,11 @@ Clavier iPhone français AZERTY et arabe, version 1.3 :
   reste entière visible au-dessus du clavier, pas réduite
 - Rangée chiffres 1 à 0 en haut, symboles en petit sur les touches,
   majuscule, effacer, 123, virgule, point, retour
+- Page 123 exactement comme la photo Apple de Hosit : chiffres /
+  - / : ; ( ) € & @ " / #+= . , ? ! ' effacer, / ⚙ en bas,
+  retour bleu. Page #+= exactement comme sa photo : chiffres /
+  [ ] { } # % ^ * + = / _ \ | ~ < > $ £ ¥ • / 123 . , ? ! '
+  effacer, symboles en petit (‰ † ± ≠ €…), retour bleu
 - Appui long sur une touche = bulle au-dessus avec plus de lettres,
   sélection bleue, glisser pour choisir, relâcher pour écrire,
   comme la photo de Hosit. Français (accents é è ê à ù ç…) et
