@@ -38,10 +38,12 @@ enum KeyPadTheme: String, CaseIterable, Identifiable {
         let isDark: Bool
     }
 
-    // Couleurs du clavier iPhone d'origine, mode clair.
+    // Comme les photos de Hosit : fond gris clair, TOUTES les touches
+    // blanches, majuscule, effacer, 123, virgule, émoji, espace, point
+    // et retour aussi. Pas de touches gris foncé.
     static let appleLightPalette = Palette(
-        bg: Color(hex: 0xD1D3D9), key: .white, special: Color(hex: 0xABB0BA),
-        fg: .black, symbol: Color(hex: 0x666666), accent: Color(hex: 0x007AFF),
+        bg: Color(hex: 0xD8DAE0), key: .white, special: .white,
+        fg: .black, symbol: Color(hex: 0x8A8A8E), accent: Color(hex: 0x007AFF),
         isDark: false)
 
     // Couleurs du clavier iPhone d'origine, mode sombre.
@@ -53,7 +55,9 @@ enum KeyPadTheme: String, CaseIterable, Identifiable {
     func palette(systemDark: Bool) -> Palette {
         switch self {
         case .apple:
-            return systemDark ? Self.appleDarkPalette : Self.appleLightPalette
+            // Toujours les touches blanches des photos, même en mode
+            // sombre du téléphone. Le sombre reste un thème au choix.
+            return Self.appleLightPalette
         case .appleLight:
             return Self.appleLightPalette
         case .appleDark:
@@ -65,12 +69,12 @@ enum KeyPadTheme: String, CaseIterable, Identifiable {
                            isDark: true)
         case .blue:
             return Palette(bg: Color(hex: 0xC7D8EE), key: .white,
-                           special: Color(hex: 0x9FB8D8), fg: Color(hex: 0x0B2A4A),
+                           special: .white, fg: Color(hex: 0x0B2A4A),
                            symbol: Color(hex: 0x3A6EA5), accent: Color(hex: 0x007AFF),
                            isDark: false)
         case .rose:
             return Palette(bg: Color(hex: 0xF7DCE5), key: .white,
-                           special: Color(hex: 0xE8AFC2), fg: Color(hex: 0x5A1030),
+                           special: .white, fg: Color(hex: 0x5A1030),
                            symbol: Color(hex: 0xB04A6E), accent: Color(hex: 0xE91E63),
                            isDark: false)
         case .violet:
