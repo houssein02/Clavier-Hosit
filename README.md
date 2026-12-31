@@ -23,8 +23,10 @@ Clavier iPhone français AZERTY et arabe, version 1.6 :
   INSTANTANÉ en 1.6 (bulle après 0,10 s, émojis 0,12 s,
   Hosit la trouvait toujours longue), la bulle remplace
   l'aperçu. Choix d'appui long comme Apple, sans lettres en
-  trop : L donne juste L et @ (avant aussi ł et ľ), chaque
-  touche vérifiée
+  trop, et sans la lettre elle-même : juste les autres
+  lettres ou symboles, L donne juste @ (avant aussi ł et ľ),
+  chaque touche vérifiée, français, arabe, chiffres,
+  symboles et teintes d'émojis
 - Rangée chiffres 1 à 0 en haut, symboles en petit sur les touches,
   majuscule, effacer, 123, virgule, point, retour
 - Page 123 exactement comme la photo Apple de Hosit : chiffres /
@@ -34,10 +36,11 @@ Clavier iPhone français AZERTY et arabe, version 1.6 :
   effacer, symboles en petit (‰ † ± ≠ €…), retour bleu
 - Appui long instantané sur une touche = bulle tout de suite
   au-dessus, sélection bleue, glisser pour choisir, relâcher
-  pour écrire, comme Apple. Français (accents é è ê à ù ç…,
-  L = juste L et @) et arabe (formes hamza, lettre avec
-  harakat). Le symbole en petit est aussi dans la bulle.
-  Appui long sur la virgule : bulle , ; : ⚙, ⚙ ouvre les thèmes
+  pour écrire, comme Apple. Juste les autres lettres ou
+  symboles, sans la touche elle-même : français (accents
+  é è ê à ù ç…, L = juste @) et arabe (formes hamza, lettre
+  avec harakat). Le symbole en petit est aussi dans la bulle.
+  Appui long sur la virgule : bulle ; : ⚙, ⚙ ouvre les thèmes
 - FR / AR en petite taille en bas à gauche de l'espace, comme les
   photos : toucher le petit FR/AR, glisser sur l'espace ou appui
   long sur l'espace pour changer de langue
@@ -65,7 +68,8 @@ Clavier iPhone français AZERTY et arabe, version 1.6 :
   revenir. 1 321 émojis avec mots-clés français, les autres
   cherchables par leur nom Unicode officiel. Émojis récents
   gardés. Appui long instantané sur un
-  émoji = bulle des 2 030 variantes de teinte de peau, sélection
+  émoji = bulle des autres variantes de teinte de peau (sans
+  l'émoji lui-même), sélection
   bleue, y compris les couples à teintes mixtes en grille.
   Emoji 18.0 est officiel mais pas encore dessiné par Apple sur
   l'iPhone de Hosit (iOS 27.3.1) : le catalogue s'arrête à la
