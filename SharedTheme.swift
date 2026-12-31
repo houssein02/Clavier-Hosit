@@ -59,7 +59,14 @@ enum KeyPadTheme: String, CaseIterable, Identifiable {
             // sombre du téléphone. Le sombre reste un thème au choix.
             return Self.appleLightPalette
         case .appleLight:
-            return Self.appleLightPalette
+            // Vrai clair Apple d'origine, touches spéciales grises :
+            // distinct du thème par défaut tout blanc des photos
+            // (avant, Apple et Apple clair étaient identiques,
+            // changer entre les deux ne montrait rien).
+            return Palette(bg: Color(hex: 0xD1D3D9), key: .white,
+                           special: Color(hex: 0xABB0BA), fg: .black,
+                           symbol: Color(hex: 0x8A8A8E),
+                           accent: Color(hex: 0x007AFF), isDark: false)
         case .appleDark:
             return Self.appleDarkPalette
         case .emeraldGold:

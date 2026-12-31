@@ -1,9 +1,12 @@
 import UIKit
 import SwiftUI
+import Combine
 
 final class KeyboardViewController: UIInputViewController {
     private var hosting: UIHostingController<KeyboardView>?
     private var model: KeyboardModel?
+    private var heightConstraint: NSLayoutConstraint?
+    private var cancellables: Set<AnyCancellable> = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -24,8 +27,24 @@ final class KeyboardViewController: UIInputViewController {
             // soit 296 pt, barre Message entière au-dessus (500-544 pt).
             // 290 pt ici : touches agrandies comme la photo, barre
             // Message toujours entière. En 1.4, 248 pt = trop petit.
-            view.heightAnchor.constraint(equalToConstant: 290)
         ])
+        // Hauteur selon la page, comme Apple : lettres 290 pt,
+        // émojis 306 pt (barre de recherche + 4 rangées de 8 +
+        // catégories, comme la photo), recherche émojis 387 pt
+        // (résultats + lettres dessous).
+        let height = view.heightAnchor.constraint(equalToConstant: 290)
+        height.isActive = true
+        heightConstraint = height
+        Publishers.CombineLatest(model.$page, model.$emojiSearching)
+            .sink { [weak self] page, searching in
+                guard let self else { return }
+                let target: CGFloat = searching ? 387 : (page == .emojis ? 306 : 290)
+                if self.heightConstraint?.constant != target {
+                    self.heightConstraint?.constant = target
+                    self.view.layoutIfNeeded()
+                }
+            }
+            .store(in: &cancellables)
         host.didMove(toParent: self)
         hosting = host
         updateAppearance()
@@ -34,6 +53,8 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         updateAppearance()
+        // Relire le thème à chaque ouverture du clavier.
+        if let model { model.theme = ThemeStore.load() }
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
@@ -77,6 +98,15 @@ final class KeyboardModel: ObservableObject {
         didSet { ThemeStore.save(theme) }
     }
     @Published var emojiCategory = 0 // 0 = récents, ensuite les catégories
+    /// Recherche émojis comme la photo Apple : barre en haut,
+    /// lettres dessous pour taper le mot, résultats filtrés.
+    @Published var emojiSearching = false
+    @Published var emojiQuery = ""
+
+    func endEmojiSearch() {
+        emojiSearching = false
+        emojiQuery = ""
+    }
     /// Bulle d'appui long affichée au-dessus de la touche ou de l'émoji.
     @Published var popup: KeyPopup?
     /// Touche agrandie au-dessus du doigt à chaque appui, comme la
@@ -127,6 +157,35 @@ final class KeyboardModel: ObservableObject {
     }
 
     func tap(_ key: Key) {
+        // Pendant la recherche émojis, les lettres tapent dans la
+        // barre de recherche, pas dans le message.
+        if emojiSearching {
+            switch key.action {
+            case .text(let value):
+                var text = value
+                if !arabic && (shifted || capsLock) { text = text.uppercased() }
+                emojiQuery += text
+                if shifted && !capsLock { shifted = false }
+                return
+            case .space:
+                emojiQuery += " "
+                return
+            case .delete:
+                if !emojiQuery.isEmpty { emojiQuery.removeLast() }
+                return
+            case .returnKey:
+                endEmojiSearch()
+                return
+            case .letters:
+                endEmojiSearch()
+                page = .letters
+                return
+            case .shift:
+                break // majuscule normale, traitée plus bas
+            default:
+                return
+            }
+        }
         switch key.action {
         case .text(let value):
             var text = value
@@ -211,6 +270,11 @@ final class KeyboardModel: ObservableObject {
     /// Relâcher sur un choix de la bulle l'écrit.
     /// ⚙ ouvre les thèmes, le reste est du texte.
     func insertPopupOption(_ option: String) {
+        if emojiSearching && option != "⚙" {
+            emojiQuery += option
+            if shifted && !capsLock { shifted = false }
+            return
+        }
         if option == "⚙" {
             page = .themes
             return
@@ -223,6 +287,14 @@ final class KeyboardModel: ObservableObject {
 
     func beginDeleteRepeat() {
         stopDeleteRepeat()
+        if emojiSearching {
+            if !emojiQuery.isEmpty { emojiQuery.removeLast() }
+            deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
+                guard let self, !self.emojiQuery.isEmpty else { return }
+                self.emojiQuery.removeLast()
+            }
+            return
+        }
         controller?.deleteBackward()
         deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
             self?.controller?.deleteBackward()

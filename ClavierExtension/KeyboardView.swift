@@ -54,8 +54,18 @@ struct KeyboardView: View {
                         }
                         rowView(bottomRow, rowID: "bottom", height: rowHeight)
                     case .emojis:
+                        emojiSearchBar
                         emojiPage
-                        emojiCategoryBar
+                        if model.emojiSearching {
+                            // Recherche : lettres sous les résultats,
+                            // comme Apple, clavier plus haut (387 pt).
+                            ForEach(1..<rows.count, id: \.self) { i in
+                                rowView(rows[i], rowID: "sr\(i)", height: rowHeight)
+                            }
+                            rowView(searchBottomRow, rowID: "sbottom", height: rowHeight)
+                        } else {
+                            emojiCategoryBar
+                        }
                     case .themes:
                         themePage
                         themeBottomBar
@@ -354,7 +364,7 @@ struct KeyboardView: View {
 
     @ViewBuilder
     private func keyView(_ key: Key, id: String, height: CGFloat) -> some View {
-        if case .space = key.action {
+        if case .space = key.action, !model.emojiSearching {
             spaceKeyView
         } else {
             normalKeyView(key, id: id, height: height)
@@ -389,7 +399,7 @@ struct KeyboardView: View {
                     }
                 }
         )
-        .onLongPressGesture(minimumDuration: 0.30) {
+        .onLongPressGesture(minimumDuration: 0.18) {
             model.toggleLanguage()
         }
     }
@@ -436,9 +446,10 @@ struct KeyboardView: View {
         }
     }
 
-    /// Appui simple = touche. Appui long = bulle au-dessus avec plus
-    /// de lettres, sélection bleue, glisser pour choisir, relâcher
-    /// pour écrire. Français et arabe, comme la photo de Hosit.
+    /// Appui simple = touche. Appui long INSTANTANÉ (1.6, bulle
+    /// après 0,10 s, Hosit la trouvait toujours longue à 0,20 s)
+    /// = bulle au-dessus, sélection bleue, glisser pour choisir,
+    /// relâcher pour écrire. Français et arabe, comme Apple.
     private func keyGesture(_ key: Key, id: String, anchor: CGPoint) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("keyboard"))
             .onChanged { value in
@@ -479,7 +490,7 @@ struct KeyboardView: View {
                 } else if !moved {
                     if case .delete = key.action {
                         if duration < 0.25 { model.tap(key) }
-                    } else if case .shift = key.action, duration >= 0.30 {
+                    } else if case .shift = key.action, duration >= 0.25 {
                         model.capsLock = true
                         model.shifted = false
                     } else {
@@ -497,7 +508,7 @@ struct KeyboardView: View {
         if case .delete = key.action {
             let work = DispatchWorkItem { model.beginDeleteRepeat() }
             pressWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18, execute: work)
             return
         }
         let options = longPressOptions(for: key)
@@ -507,7 +518,7 @@ struct KeyboardView: View {
             model.showPopup(options: options, anchor: anchor, isEmoji: false)
         }
         pressWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.20, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.10, execute: work)
     }
 
     /// Plus de lettres en appui long : accents français, formes
@@ -534,58 +545,62 @@ struct KeyboardView: View {
         return Array(options.prefix(10))
     }
 
+    /// Choix d'appui long comme le clavier Apple français, sans
+    /// lettres en trop (1.6 : L donne juste l et @, le symbole en
+    /// petit de la touche, comme demandé par Hosit ; avant il y
+    /// avait aussi ł et ľ). Chaque touche vérifiée.
     private func frenchOptions(for value: String) -> [String] {
         switch value.lowercased() {
         case "a": return ["a", "à", "á", "â", "ä", "æ", "ã", "å"]
-        case "z": return ["z", "ź", "ż", "ž"]
-        case "e": return ["e", "é", "è", "ê", "ë", "ē", "ė", "ę"]
-        case "r": return ["r", "ŕ", "ř"]
-        case "t": return ["t", "ť", "ţ"]
-        case "y": return ["y", "ÿ", "ý", "ŷ"]
-        case "u": return ["u", "ù", "ú", "û", "ü", "ū"]
-        case "i": return ["i", "ì", "í", "î", "ï", "ī"]
-        case "o": return ["o", "ò", "ó", "ô", "ö", "œ", "õ", "ō"]
-        case "p": return ["p", "þ"]
+        case "z": return ["z", "ž"]
+        case "e": return ["e", "é", "è", "ê", "ë"]
+        case "r": return ["r", "ř"]
+        case "t": return ["t", "ť"]
+        case "y": return ["y", "ÿ", "ý"]
+        case "u": return ["u", "ù", "ú", "û", "ü"]
+        case "i": return ["i", "î", "ï", "í", "ì"]
+        case "o": return ["o", "ô", "ö", "ò", "ó", "œ", "õ", "ø"]
+        case "p": return ["p"]
         case "q": return ["q"]
-        case "s": return ["s", "ś", "š", "ş", "ß"]
+        case "s": return ["s", "ß", "ś", "š"]
         case "d": return ["d", "ď", "đ"]
         case "f": return ["f"]
         case "g": return ["g", "ğ"]
-        case "h": return ["h", "ĥ"]
+        case "h": return ["h"]
         case "j": return ["j"]
         case "k": return ["k"]
-        case "l": return ["l", "ł", "ľ"]
+        case "l": return ["l"]
         case "m": return ["m"]
-        case "w": return ["w", "ŵ"]
+        case "w": return ["w"]
         case "x": return ["x"]
-        case "c": return ["c", ",", "ç", "ć", "č"]
+        case "c": return ["c", "ç"]
         case "v": return ["v"]
         case "b": return ["b"]
-        case "n": return ["n", "ñ", "ń", "ň"]
-        case "'": return ["'", "’", "‘", "‚"]
+        case "n": return ["n", "ñ"]
+        case "'": return ["'", "’", "‘"]
         case "é": return ["é", "è", "ê", "ë", "e"]
         case "è": return ["è", "é", "ê", "ë", "e"]
         case "ê": return ["ê", "é", "è", "ë", "e"]
         case "à": return ["à", "á", "â", "ä", "a"]
         case "ù": return ["ù", "ú", "û", "ü", "u"]
-        case "ç": return ["ç", "ć", "č", "c"]
-        case "î": return ["î", "ì", "í", "ï", "i"]
-        case "ô": return ["ô", "ò", "ó", "ö", "o"]
+        case "ç": return ["ç", "c"]
+        case "î": return ["î", "ï", "í", "ì", "i"]
+        case "ô": return ["ô", "ö", "ò", "ó", "o"]
         case "ë": return ["ë", "é", "è", "ê", "e"]
-        case "ï": return ["ï", "ì", "í", "î", "i"]
-        case "1": return ["1", "¹", "₁", "١"]
-        case "2": return ["2", "²", "₂", "٢"]
-        case "3": return ["3", "³", "₃", "٣"]
-        case "4": return ["4", "⁴", "₄", "٤"]
-        case "5": return ["5", "⁵", "₅", "٥"]
-        case "6": return ["6", "⁶", "₆", "٦"]
-        case "7": return ["7", "⁷", "₇", "٧"]
-        case "8": return ["8", "⁸", "₈", "٨"]
-        case "9": return ["9", "⁹", "₉", "٩"]
-        case "0": return ["0", "°", "٠"]
-        case ".": return [".", "…", "·", "•"]
+        case "ï": return ["ï", "î", "í", "ì", "i"]
+        case "1": return ["1", "¹", "½"]
+        case "2": return ["2", "²"]
+        case "3": return ["3", "³"]
+        case "4": return ["4", "⁴"]
+        case "5": return ["5", "⁵"]
+        case "6": return ["6", "⁶"]
+        case "7": return ["7", "⁷"]
+        case "8": return ["8", "⁸"]
+        case "9": return ["9", "⁹"]
+        case "0": return ["0", "°"]
+        case ".": return [".", "…"]
         case ",": return [",", ";", ":"]
-        case "-": return ["-", "–", "—", "_"]
+        case "-": return ["-", "–", "—"]
         case "/": return ["/", "\\", "|"]
         case ":": return [":", ";"]
         case ";": return [";", ":"]
@@ -595,28 +610,28 @@ struct KeyboardView: View {
         case "&": return ["&", "§"]
         case "@": return ["@", "#"]
         case "\"": return ["\"", "«", "»", "“", "”"]
-        case "?": return ["?", "¿", "‽"]
-        case "!": return ["!", "¡", "‽"]
+        case "?": return ["?", "¿"]
+        case "!": return ["!", "¡"]
         case "_": return ["_", "-"]
         case "+": return ["+", "±"]
-        case "=": return ["=", "≠", "≈"]
-        case "[": return ["[", "]", "{"]
-        case "]": return ["]", "[", "}"]
-        case "{": return ["{", "}", "["]
-        case "}": return ["}", "{", "]"]
-        case "#": return ["#", "№"]
+        case "=": return ["=", "≠"]
+        case "[": return ["[", "{"]
+        case "]": return ["]", "}"]
+        case "{": return ["{", "["]
+        case "}": return ["}", "]"]
+        case "#": return ["#"]
         case "%": return ["%", "‰"]
         case "^": return ["^", "°"]
         case "*": return ["*", "†", "•"]
         case "\\": return ["\\", "/", "|"]
         case "|": return ["|", "\\", "/"]
         case "~": return ["~", "≈"]
-        case "<": return ["<", "«", "≤"]
-        case ">": return [">", "»", "≥"]
+        case "<": return ["<", "«"]
+        case ">": return [">", "»"]
         case "$": return ["$", "€", "£", "¥"]
         case "£": return ["£", "€", "$", "¥"]
         case "¥": return ["¥", "€", "$", "£"]
-        case "•": return ["•", "·", "…"]
+        case "•": return ["•", "·"]
         default: return [value]
         }
     }
@@ -717,15 +732,78 @@ struct KeyboardView: View {
         return sections
     }
 
-    /// Émojis plus grands, taille Apple : 4 rangées, défilement
-    /// HORIZONTAL au doigt, catégories en bas. Vue UIKit
-    /// (UICollectionView) : en 1.3 le geste SwiftUI posé sur chaque
-    /// émoji bloquait le défilement, les émojis ne défilaient pas
-    /// du tout. Ici le glisser défile, le toucher écrit, l'appui
-    /// long montre les teintes de peau en bulle bleue.
+    /// Barre « Rechercher un Emoji » en haut, exactement comme la
+    /// photo Apple de Hosit. Toucher la barre = recherche : les
+    /// lettres s'affichent sous les résultats pour taper le mot
+    /// (chat, cœur, feu…), Annuler revient aux émojis.
+    private var emojiSearchBar: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 16))
+                    .foregroundColor(symbolFg)
+                if model.emojiQuery.isEmpty {
+                    Text("Rechercher un Emoji")
+                        .font(.system(size: 17))
+                        .foregroundColor(symbolFg)
+                } else {
+                    Text(model.emojiQuery)
+                        .font(.system(size: 17))
+                        .foregroundColor(fg)
+                        .lineLimit(1)
+                }
+                if model.emojiSearching {
+                    Text("|")
+                        .font(.system(size: 17, weight: .light))
+                        .foregroundColor(Color(hex: 0x007AFF))
+                }
+                Spacer()
+                if !model.emojiQuery.isEmpty {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 16))
+                        .foregroundColor(symbolFg)
+                        .contentShape(Rectangle())
+                        .onTapGesture { model.emojiQuery = "" }
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 40)
+            .background(palette.isDark ? keyBg : Color.white.opacity(0.65),
+                        in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+            .onTapGesture { model.emojiSearching = true }
+            if model.emojiSearching {
+                Text("Annuler")
+                    .font(.system(size: 16))
+                    .foregroundColor(Color(hex: 0x007AFF))
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.endEmojiSearch() }
+            }
+        }
+        .frame(height: 40)
+    }
+
+    /// Rangée du bas pendant la recherche émojis.
+    private var searchBottomRow: [Key] {
+        [
+            Key(label: model.arabic ? "أبج" : "ABC", action: .letters, flex: 1.25, special: true),
+            Key(label: "espace", action: .space, flex: 4.6),
+            Key(label: "⌫", action: .delete, flex: 1.35, special: true),
+            Key(label: "⏎", action: .returnKey, flex: 1.5, special: true, accent: true)
+        ]
+    }
+
+    /// Émojis comme la photo Apple de Hosit : 4 rangées de 8 grands
+    /// émojis, défilement HORIZONTAL au doigt, catégories en bas.
+    /// Pendant la recherche : 2 rangées de résultats au-dessus des
+    /// lettres. Grille UIKit (UICollectionView), défilement fiable.
     private var emojiPage: some View {
-        EmojiCollectionView(sections: allEmojiSections, model: model)
-            .frame(height: 220)
+        EmojiCollectionView(sections: model.emojiSearching
+                                ? [(id: "search", name: "Recherche", icon: "🔍",
+                                    items: EmojiCatalog.search(model.emojiQuery))]
+                                : allEmojiSections,
+                            model: model)
+            .frame(height: model.emojiSearching ? 96 : 196)
     }
 
     /// Barre des catégories en bas, comme la photo.
@@ -733,7 +811,7 @@ struct KeyboardView: View {
         switch id {
         case "recents": return "clock"
         case "smileys": return "face.smiling"
-        case "animals": return "pawprint"
+        case "animals": return "dog"
         case "food": return "carrot"
         case "activities": return "soccerball"
         case "travel": return "car"
@@ -744,17 +822,31 @@ struct KeyboardView: View {
         }
     }
 
+    /// Icônes catégories comme la photo : horloge, visage, chien,
+    /// pomme, ballon, voiture, ampoule, cœur, drapeau.
+    @ViewBuilder
+    private func categoryIconView(_ id: String) -> some View {
+        if id == "food" {
+            Text("🍎").font(.system(size: 17))
+        } else if id == "animals" {
+            Image(systemName: UIImage(systemName: "dog") != nil ? "dog" : "pawprint")
+                .font(.system(size: 18, weight: .regular))
+        } else {
+            Image(systemName: categoryIcon(id))
+                .font(.system(size: 18, weight: .regular))
+        }
+    }
+
     private var emojiCategoryBar: some View {
         HStack(spacing: 2) {
             Text(model.arabic ? "أبج" : "ABC")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(fg)
-                .frame(width: 46, height: rowHeight)
+                .frame(width: 46, height: 44)
                 .contentShape(Rectangle())
                 .onTapGesture { model.page = .letters }
             ForEach(Array(allEmojiSections.enumerated()), id: \.element.id) { index, section in
-                Image(systemName: categoryIcon(section.id))
-                    .font(.system(size: 18, weight: .regular))
+                categoryIconView(section.id)
                     .foregroundColor(fg)
                     .frame(maxWidth: .infinity)
                     .frame(height: 34)
@@ -767,14 +859,14 @@ struct KeyboardView: View {
             Image(systemName: "delete.left")
                 .font(.system(size: 19, weight: .regular))
                 .foregroundColor(fg)
-                .frame(width: 46, height: rowHeight)
+                .frame(width: 46, height: 44)
                 .contentShape(Rectangle())
                 .onTapGesture { model.controller?.deleteBackward() }
                 .onLongPressGesture(minimumDuration: 0.25) {
                     for _ in 0..<12 { model.controller?.deleteBackward() }
                 }
         }
-        .frame(height: rowHeight)
+        .frame(height: 44)
     }
 
     // MARK: - Thèmes
@@ -828,7 +920,13 @@ struct KeyboardView: View {
             RoundedRectangle(cornerRadius: 11)
                 .stroke(selected ? palette.accent : Color.clear, lineWidth: 2))
         .contentShape(Rectangle())
-        .onTapGesture { model.selectTheme(theme) }
+        .onTapGesture {
+            // Appliqué tout de suite et retour aux lettres pour le
+            // voir en vrai (1.6 : avant on restait sur la page des
+            // thèmes, Hosit voyait « ça ne fonctionne pas »).
+            model.selectTheme(theme)
+            model.page = .letters
+        }
     }
 
     private var themeBottomBar: some View {
@@ -881,7 +979,7 @@ struct EmojiCollectionView: UIViewRepresentable {
     func makeUIView(context: Context) -> UICollectionView {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
-        layout.itemSize = CGSize(width: 54, height: 52)
+        layout.itemSize = CGSize(width: 50, height: 46)
         layout.minimumLineSpacing = 3
         layout.minimumInteritemSpacing = 3
         layout.sectionInset = UIEdgeInsets(top: 2, left: 4, bottom: 2, right: 4)
@@ -898,7 +996,7 @@ struct EmojiCollectionView: UIViewRepresentable {
             action: #selector(Coordinator.handleLongPress(_:)))
         // Appui long plus rapide (1.4), annulé dès que le doigt
         // glisse pour défiler.
-        longPress.minimumPressDuration = 0.22
+        longPress.minimumPressDuration = 0.12
         longPress.allowableMovement = 12
         collection.addGestureRecognizer(longPress)
         context.coordinator.collectionView = collection
@@ -910,11 +1008,24 @@ struct EmojiCollectionView: UIViewRepresentable {
 
     func updateUIView(_ collection: UICollectionView, context: Context) {
         context.coordinator.parent = self
+        // 8 émojis par rangée exactement comme la photo, quelle
+        // que soit la largeur de l'iPhone.
+        if collection.bounds.width > 0,
+           let layout = collection.collectionViewLayout as? UICollectionViewFlowLayout {
+            let cellW = (collection.bounds.width - 8 - 7 * 3) / 8
+            if abs(layout.itemSize.width - cellW) > 0.5 {
+                layout.itemSize = CGSize(width: cellW, height: 46)
+                layout.invalidateLayout()
+            }
+        }
         let signature = sections.map { "\($0.id):\($0.items.count)" }.joined(separator: "|")
             + "#" + (sections.first?.items.map(\.value).joined() ?? "")
         if signature != context.coordinator.signature {
             context.coordinator.signature = signature
             collection.reloadData()
+            if model.emojiSearching {
+                collection.setContentOffset(.zero, animated: false)
+            }
         }
         if model.emojiCategory != context.coordinator.lastCategory {
             context.coordinator.lastCategory = model.emojiCategory
@@ -1043,13 +1154,13 @@ struct EmojiCollectionView: UIViewRepresentable {
     }
 }
 
-/// Cellule émoji : émoji plus grand, taille Apple (38 pt).
+/// Cellule émoji : grand émoji taille Apple (36 pt), 8 par rangée.
 final class EmojiCell: UICollectionViewCell {
     let label = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        label.font = .systemFont(ofSize: 38)
+        label.font = .systemFont(ofSize: 36)
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.7
