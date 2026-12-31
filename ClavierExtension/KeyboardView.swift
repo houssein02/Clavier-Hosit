@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct KeyboardView: View {
     @ObservedObject var model: KeyboardModel
@@ -10,13 +11,15 @@ struct KeyboardView: View {
     private var fg: Color { palette.fg }
     private var symbolFg: Color { palette.symbol }
 
-    /// Clavier moins haut (1.3) : 5 rangées de 43 pt au lieu de 52,
-    /// pour que la barre d'écriture (Message) reste entière visible
-    /// au-dessus du clavier, pas réduite comme sur la photo de Hosit.
-    /// Pages 123 et #+= : 4 rangées au lieu de 5, touches plus
-    /// hautes comme les photos Apple, même hauteur totale.
+    /// Même taille et même format que la photo de Hosit : 5 rangées
+    /// de 43 pt, barre Message entière visible au-dessus.
+    /// Page 123 française : 4 rangées au total, touches plus hautes
+    /// (55 pt), même hauteur totale. Page #+= : 5 rangées avec la
+    /// rangée du bas ABC, donc 43 pt comme les lettres. En 1.3 les
+    /// rangées #+= faisaient 55 pt : la rangée du bas avec ABC
+    /// était coupée, comme sur la photo de Hosit.
     private var rowHeight: CGFloat {
-        (model.page == .numbers || model.page == .symbols) && !model.arabic ? 55 : 43
+        model.page == .numbers && !model.arabic ? 55 : 43
     }
     private let rowSpacing: CGFloat = 6
 
@@ -25,10 +28,9 @@ struct KeyboardView: View {
     @State private var pressStart: Date?
     @State private var pressWork: DispatchWorkItem?
     @State private var popupKeyID: String?
-    @State private var emojiWork: DispatchWorkItem?
-    @State private var emojiPressed: String?
-    @State private var emojiStart: Date?
-    @State private var emojiCancelled = false
+    // Touche agrandie à l'appui, comme Apple.
+    @State private var previewLabel: String?
+    @State private var previewAnchor: CGPoint = .zero
 
     var body: some View {
         GeometryReader { geo in
@@ -57,6 +59,9 @@ struct KeyboardView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(bg)
 
+                if let label = previewLabel, model.popup == nil {
+                    keyPreview(label, in: geo.size)
+                }
                 if let popup = model.popup {
                     popupView(popup, in: geo.size)
                 }
@@ -113,6 +118,33 @@ struct KeyboardView: View {
         .frame(width: width, height: height, alignment: .topLeading)
         .offset(x: x, y: y)
         .allowsHitTesting(false)
+    }
+
+    /// Touche agrandie au-dessus du doigt à l'appui, comme Apple.
+    private func keyPreview(_ label: String, in size: CGSize) -> some View {
+        let width: CGFloat = 58
+        let height: CGFloat = 66
+        let x = min(max(previewAnchor.x - width / 2, 2), max(2, size.width - width - 2))
+        let y = max(2, previewAnchor.y - height - 16)
+        return ZStack(alignment: .top) {
+            RoundedRectangle(cornerRadius: 10)
+                .fill(palette.key)
+                .shadow(color: .black.opacity(0.28), radius: 8, y: 3)
+            Text(label)
+                .font(.system(size: 34))
+                .foregroundColor(fg)
+                .padding(.top, 8)
+            Triangle()
+                .fill(palette.key)
+                .frame(width: 20, height: 12)
+                .rotationEffect(.degrees(180))
+                .offset(x: min(max(previewAnchor.x - x - width / 2, -width / 2 + 12), width / 2 - 12),
+                        y: height - 2)
+        }
+        .frame(width: width, height: height)
+        .offset(x: x, y: y)
+        .allowsHitTesting(false)
+        .zIndex(5)
     }
 
     // MARK: - Rangées
@@ -318,7 +350,7 @@ struct KeyboardView: View {
                     }
                 }
         )
-        .onLongPressGesture(minimumDuration: 0.45) {
+        .onLongPressGesture(minimumDuration: 0.30) {
             model.toggleLanguage()
         }
     }
@@ -349,6 +381,9 @@ struct KeyboardView: View {
             }
         }
         .contentShape(Rectangle())
+        .scaleEffect(isPressed ? 1.07 : 1)
+        .zIndex(isPressed ? 2 : 0)
+        .animation(.easeOut(duration: 0.08), value: isPressed)
         .gesture(keyGesture(key, id: id))
     }
 
@@ -362,6 +397,10 @@ struct KeyboardView: View {
                     pressedKeyID = id
                     pressStart = Date()
                     popupKeyID = nil
+                    if case .text = key.action {
+                        previewLabel = displayLabel(key)
+                        previewAnchor = value.startLocation
+                    }
                     scheduleKeyLongPress(key, id: id, anchor: value.startLocation)
                 } else if popupKeyID == id {
                     model.updatePopupSelection(translation: value.translation)
@@ -378,12 +417,13 @@ struct KeyboardView: View {
                 let duration = pressStart.map { Date().timeIntervalSince($0) } ?? 0
                 let moved = abs(value.translation.width) > 30
                     || abs(value.translation.height) > 30
+                previewLabel = nil
                 if popupKeyID == id, let popup = model.popup {
                     model.insertPopupOption(popup.options[popup.selected])
                 } else if !moved {
                     if case .delete = key.action {
-                        if duration < 0.35 { model.tap(key) }
-                    } else if case .shift = key.action, duration >= 0.35 {
+                        if duration < 0.25 { model.tap(key) }
+                    } else if case .shift = key.action, duration >= 0.30 {
                         model.capsLock = true
                         model.shifted = false
                     } else {
@@ -401,7 +441,7 @@ struct KeyboardView: View {
         if case .delete = key.action {
             let work = DispatchWorkItem { model.beginDeleteRepeat() }
             pressWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
             return
         }
         let options = longPressOptions(for: key)
@@ -411,7 +451,7 @@ struct KeyboardView: View {
             model.showPopup(options: options, anchor: anchor, isEmoji: false)
         }
         pressWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.32, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.20, execute: work)
     }
 
     /// Plus de lettres en appui long : accents français, formes
@@ -617,104 +657,15 @@ struct KeyboardView: View {
         return sections
     }
 
-    /// Émojis taille Apple comme la photo : 4 rangées, grandes
-    /// émojis, défilement HORIZONTAL, catégories en bas.
-    /// Appui long = bulle des teintes de peau, sélection bleue.
+    /// Émojis plus grands, taille Apple : 4 rangées, défilement
+    /// HORIZONTAL au doigt, catégories en bas. Vue UIKit
+    /// (UICollectionView) : en 1.3 le geste SwiftUI posé sur chaque
+    /// émoji bloquait le défilement, les émojis ne défilaient pas
+    /// du tout. Ici le glisser défile, le toucher écrit, l'appui
+    /// long montre les teintes de peau en bulle bleue.
     private var emojiPage: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 0) {
-                    ForEach(Array(allEmojiSections.enumerated()), id: \.element.id) { _, section in
-                        Group {
-                            if section.items.isEmpty {
-                                Text("Aucun émoji récent")
-                                    .font(.system(size: 13))
-                                    .foregroundColor(symbolFg)
-                                    .frame(width: 150)
-                                    .frame(maxHeight: .infinity)
-                            } else {
-                                LazyHGrid(
-                                    rows: Array(repeating: GridItem(.fixed(rowHeight), spacing: 3), count: 4),
-                                    spacing: 3
-                                ) {
-                                    ForEach(section.items) { item in
-                                        emojiCell(item)
-                                    }
-                                }
-                            }
-                        }
-                        .id(section.id)
-                    }
-                }
-                .padding(.horizontal, 4)
-            }
-            .frame(height: rowHeight * 4 + 9)
-            .scrollDisabled(model.popup != nil)
-            .onChange(of: model.emojiCategory) { newValue in
-                let sections = allEmojiSections
-                guard sections.indices.contains(newValue) else { return }
-                withAnimation {
-                    proxy.scrollTo(sections[newValue].id, anchor: .leading)
-                }
-            }
-        }
-    }
-
-    private func emojiCell(_ item: EmojiItem) -> some View {
-        Text(item.value)
-            .font(.system(size: 32))
-            .frame(width: 46, height: rowHeight)
-            .background(
-                emojiPressed == item.value && model.popup != nil
-                    ? Color.gray.opacity(0.25) : Color.clear,
-                in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle())
-            .simultaneousGesture(emojiGesture(item))
-    }
-
-    /// Toucher = émoji. Appui long = bulle des variantes de teinte
-    /// de peau, sélection bleue, glisser pour choisir.
-    /// Glisser tout de suite = défilement horizontal, pas d'émoji.
-    private func emojiGesture(_ item: EmojiItem) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .named("keyboard"))
-            .onChanged { value in
-                if emojiPressed != item.value {
-                    emojiPressed = item.value
-                    emojiStart = Date()
-                    emojiCancelled = false
-                    if item.variants.isEmpty == false {
-                        let options = item.options
-                        let anchor = value.startLocation
-                        let work = DispatchWorkItem {
-                            model.showPopup(options: options, anchor: anchor, isEmoji: true)
-                        }
-                        emojiWork = work
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
-                    }
-                } else if model.popup != nil {
-                    model.updatePopupSelection(translation: value.translation)
-                } else if abs(value.translation.width) > 12
-                            || abs(value.translation.height) > 12 {
-                    emojiWork?.cancel()
-                    emojiWork = nil
-                    emojiCancelled = true
-                }
-            }
-            .onEnded { value in
-                emojiWork?.cancel()
-                emojiWork = nil
-                let moved = abs(value.translation.width) > 12
-                    || abs(value.translation.height) > 12
-                if let popup = model.popup, emojiPressed == item.value {
-                    model.insertEmoji(popup.options[popup.selected])
-                } else if !emojiCancelled && !moved {
-                    model.insertEmoji(item.value)
-                }
-                model.popup = nil
-                emojiPressed = nil
-                emojiStart = nil
-                emojiCancelled = false
-            }
+        EmojiCollectionView(sections: allEmojiSections, model: model)
+            .frame(height: rowHeight * 4 + 18)
     }
 
     /// Barre des catégories en bas, comme la photo.
@@ -759,7 +710,7 @@ struct KeyboardView: View {
                 .frame(width: 46, height: rowHeight)
                 .contentShape(Rectangle())
                 .onTapGesture { model.controller?.deleteBackward() }
-                .onLongPressGesture(minimumDuration: 0.35) {
+                .onLongPressGesture(minimumDuration: 0.25) {
                     for _ in 0..<12 { model.controller?.deleteBackward() }
                 }
         }
@@ -778,7 +729,7 @@ struct KeyboardView: View {
             .padding(.horizontal, 2)
             .padding(.vertical, 2)
         }
-        .frame(height: rowHeight * 4 + 9)
+        .frame(height: rowHeight * 4 + 18)
     }
 
     private func themeCard(_ theme: KeyPadTheme) -> some View {
@@ -855,4 +806,199 @@ struct Triangle: Shape {
         path.closeSubpath()
         return path
     }
+}
+
+// MARK: - Grille émojis UIKit, défilement horizontal fiable
+
+/// Grille émojis horizontale (4 rangées) en UICollectionView :
+/// le défilement au doigt est celui d'iOS, comme Apple.
+struct EmojiCollectionView: UIViewRepresentable {
+    let sections: [(id: String, name: String, icon: String, items: [EmojiItem])]
+    @ObservedObject var model: KeyboardModel
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    func makeUIView(context: Context) -> UICollectionView {
+        let layout = UICollectionViewFlowLayout()
+        layout.scrollDirection = .horizontal
+        layout.itemSize = CGSize(width: 50, height: 44)
+        layout.minimumLineSpacing = 3
+        layout.minimumInteritemSpacing = 3
+        layout.sectionInset = UIEdgeInsets(top: 2, left: 4, bottom: 2, right: 4)
+        let collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collection.backgroundColor = .clear
+        collection.showsHorizontalScrollIndicator = false
+        collection.alwaysBounceHorizontal = true
+        collection.delaysContentTouches = false
+        collection.dataSource = context.coordinator
+        collection.delegate = context.coordinator
+        collection.register(EmojiCell.self, forCellWithReuseIdentifier: "emoji")
+        let longPress = UILongPressGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.handleLongPress(_:)))
+        // Appui long plus rapide (1.4), annulé dès que le doigt
+        // glisse pour défiler.
+        longPress.minimumPressDuration = 0.22
+        longPress.allowableMovement = 12
+        collection.addGestureRecognizer(longPress)
+        context.coordinator.collectionView = collection
+        DispatchQueue.main.async {
+            context.coordinator.scrollToCategory(model.emojiCategory, animated: false)
+        }
+        return collection
+    }
+
+    func updateUIView(_ collection: UICollectionView, context: Context) {
+        context.coordinator.parent = self
+        let signature = sections.map { "\($0.id):\($0.items.count)" }.joined(separator: "|")
+            + "#" + (sections.first?.items.map(\.value).joined() ?? "")
+        if signature != context.coordinator.signature {
+            context.coordinator.signature = signature
+            collection.reloadData()
+        }
+        if model.emojiCategory != context.coordinator.lastCategory {
+            context.coordinator.lastCategory = model.emojiCategory
+            if !context.coordinator.suppressScroll {
+                DispatchQueue.main.async {
+                    context.coordinator.scrollToCategory(model.emojiCategory, animated: true)
+                }
+            }
+            context.coordinator.suppressScroll = false
+        }
+    }
+
+    final class Coordinator: NSObject, UICollectionViewDataSource, UICollectionViewDelegate {
+        var parent: EmojiCollectionView
+        weak var collectionView: UICollectionView?
+        var signature = ""
+        var lastCategory = -1
+        var suppressScroll = false
+        private var longPressStart: CGPoint = .zero
+        private var suppressTapUntil = Date.distantPast
+
+        init(parent: EmojiCollectionView) { self.parent = parent }
+
+        func numberOfSections(in collectionView: UICollectionView) -> Int {
+            parent.sections.count
+        }
+
+        func collectionView(_ collectionView: UICollectionView,
+                            numberOfItemsInSection section: Int) -> Int {
+            parent.sections[section].items.count
+        }
+
+        func collectionView(_ collectionView: UICollectionView,
+                            cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+            let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: "emoji", for: indexPath) as! EmojiCell
+            cell.label.text = parent.sections[indexPath.section].items[indexPath.item].value
+            return cell
+        }
+
+        func collectionView(_ collectionView: UICollectionView,
+                            didSelectItemAt indexPath: IndexPath) {
+            guard Date() >= suppressTapUntil else { return }
+            parent.model.insertEmoji(
+                parent.sections[indexPath.section].items[indexPath.item].value)
+        }
+
+        func collectionView(_ collectionView: UICollectionView,
+                            didHighlightItemAt indexPath: IndexPath) {
+            collectionView.cellForItem(at: indexPath)?.backgroundColor =
+                UIColor.gray.withAlphaComponent(0.25)
+        }
+
+        func collectionView(_ collectionView: UICollectionView,
+                            didUnhighlightItemAt indexPath: IndexPath) {
+            collectionView.cellForItem(at: indexPath)?.backgroundColor = .clear
+        }
+
+        func scrollToCategory(_ category: Int, animated: Bool) {
+            guard let collection = collectionView,
+                  parent.sections.indices.contains(category) else { return }
+            lastCategory = category
+            if parent.sections[category].items.isEmpty {
+                collection.setContentOffset(.zero, animated: animated)
+                return
+            }
+            collection.scrollToItem(
+                at: IndexPath(item: 0, section: category),
+                at: .left, animated: animated)
+        }
+
+        /// Catégorie en bas suit le défilement manuel, comme Apple.
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+            updateCategoryFromScroll()
+        }
+
+        func scrollViewDidEndDragging(_ scrollView: UIScrollView,
+                                      willDecelerate decelerate: Bool) {
+            if !decelerate { updateCategoryFromScroll() }
+        }
+
+        private func updateCategoryFromScroll() {
+            guard let collection = collectionView else { return }
+            let center = CGPoint(x: collection.contentOffset.x + collection.bounds.width / 2,
+                                 y: collection.bounds.height / 2)
+            guard let indexPath = collection.indexPathForItem(at: center),
+                  indexPath.section != parent.model.emojiCategory else { return }
+            suppressScroll = true
+            parent.model.emojiCategory = indexPath.section
+        }
+
+        /// Appui long : bulle des variantes de teinte de peau,
+        /// sélection bleue, glisser pour choisir, relâcher pour écrire.
+        @objc func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
+            guard let collection = collectionView else { return }
+            let location = gesture.location(in: collection)
+            switch gesture.state {
+            case .began:
+                guard let indexPath = collection.indexPathForItem(at: location) else { return }
+                let item = parent.sections[indexPath.section].items[indexPath.item]
+                guard !item.variants.isEmpty,
+                      let cell = collection.cellForItem(at: indexPath) else { return }
+                longPressStart = location
+                suppressTapUntil = Date().addingTimeInterval(10)
+                // Ancre convertie dans la vue du clavier entier,
+                // même repère que la bulle SwiftUI.
+                var root: UIView = collection
+                while let superview = root.superview { root = superview }
+                let anchor = cell.superview?.convert(cell.center, to: root) ?? cell.center
+                parent.model.showPopup(options: item.options, anchor: anchor, isEmoji: true)
+            case .changed:
+                guard parent.model.popup != nil else { return }
+                parent.model.updatePopupSelection(translation: CGSize(
+                    width: location.x - longPressStart.x,
+                    height: location.y - longPressStart.y))
+            case .ended, .cancelled, .failed:
+                if let popup = parent.model.popup {
+                    parent.model.insertEmoji(popup.options[popup.selected])
+                    parent.model.popup = nil
+                }
+                suppressTapUntil = Date().addingTimeInterval(0.3)
+            default:
+                break
+            }
+        }
+    }
+}
+
+/// Cellule émoji : émoji plus grand, taille Apple (36 pt).
+final class EmojiCell: UICollectionViewCell {
+    let label = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        label.font = .systemFont(ofSize: 36)
+        label.textAlignment = .center
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.7
+        label.frame = contentView.bounds
+        label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        contentView.addSubview(label)
+        layer.cornerRadius = 8
+        clipsToBounds = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) non utilisé") }
 }
