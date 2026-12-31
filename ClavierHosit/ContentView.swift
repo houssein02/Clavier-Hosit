@@ -9,8 +9,8 @@ struct ContentView: View {
                 Section("Activer le clavier") {
                     step(1, "Ouvre Réglages sur ton iPhone")
                     step(2, "Général, puis Clavier, puis Claviers")
-                    step(3, "Ajouter un clavier, puis Clavier Hosit")
-                    step(4, "Dans une application, appuie longuement sur 🌐 et choisis Clavier Hosit")
+                    step(3, "Ajouter un clavier, puis KeyPad")
+                    step(4, "Dans une application, appuie longuement sur 🌐 et choisis KeyPad")
                 }
                 Section("Ton clavier") {
                     Label("Français AZERTY, chiffres 1 à 0 en haut", systemImage: "keyboard")
@@ -27,7 +27,7 @@ struct ContentView: View {
                     Text("Sans internet. Rien de ce que tu écris ne sort de ton iPhone. Aucun accès complet demandé.")
                 }
             }
-            .navigationTitle("Clavier Hosit")
+            .navigationTitle("KeyPad")
         }
     }
 
