@@ -19,9 +19,12 @@ final class KeyboardViewController: UIInputViewController {
             host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             host.view.topAnchor.constraint(equalTo: view.topAnchor),
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            // Même taille que la photo de Hosit : 248 pt, pour que
-            // la barre d'écriture reste entière visible au-dessus.
-            view.heightAnchor.constraint(equalToConstant: 248)
+            // Taille mesurée sur la photo de Hosit (1290x2796, @3x) :
+            // fond du clavier à 555 pt, bas des touches à 851 pt,
+            // soit 296 pt, barre Message entière au-dessus (500-544 pt).
+            // 290 pt ici : touches agrandies comme la photo, barre
+            // Message toujours entière. En 1.4, 248 pt = trop petit.
+            view.heightAnchor.constraint(equalToConstant: 290)
         ])
         host.didMove(toParent: self)
         hosting = host
@@ -76,6 +79,15 @@ final class KeyboardModel: ObservableObject {
     @Published var emojiCategory = 0 // 0 = récents, ensuite les catégories
     /// Bulle d'appui long affichée au-dessus de la touche ou de l'émoji.
     @Published var popup: KeyPopup?
+    /// Touche agrandie au-dessus du doigt à chaque appui, comme la
+    /// vidéo de Hosit. Dans le modèle (pas en @State de la vue) :
+    /// en 1.4 l'aperçu blanc sur blanc n'existait que pendant le
+    /// toucher, donc invisible en frappe rapide et masqué après
+    /// 0,20 s par la bulle d'appui long. Ici il reste affiché
+    /// 0,18 s après le relâchement, le temps d'être vu.
+    @Published var keyPreview: KeyPreview?
+    private var previewToken = 0
+    private var previewHideWork: DispatchWorkItem?
     private var deleteTimer: Timer?
     @Published var recentEmojis: [String] {
         didSet { UserDefaults.standard.set(recentEmojis, forKey: "keypadRecentEmojis") }
@@ -155,7 +167,30 @@ final class KeyboardModel: ObservableObject {
     // MARK: - Bulle d'appui long, sélection bleue
 
     func showPopup(options: [String], anchor: CGPoint, isEmoji: Bool) {
+        // La bulle bleue remplace la touche agrandie.
+        previewHideWork?.cancel()
+        keyPreview = nil
         popup = KeyPopup(options: options, selected: 0, anchor: anchor, isEmoji: isEmoji)
+    }
+
+    /// Affiche la touche agrandie au-dessus de la touche appuyée.
+    /// anchor = haut-centre de la touche, repère du clavier entier.
+    func showKeyPreview(label: String, anchor: CGPoint) {
+        previewHideWork?.cancel()
+        previewToken += 1
+        keyPreview = KeyPreview(label: label, anchor: anchor, token: previewToken)
+    }
+
+    /// Cache la touche agrandie après un court délai, sauf si une
+    /// autre touche a été appuyée entre-temps.
+    func hideKeyPreview(after delay: TimeInterval) {
+        let token = previewToken
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.previewToken == token else { return }
+            self.keyPreview = nil
+        }
+        previewHideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     /// Glisser le doigt déplace la sélection bleue dans la bulle.
@@ -214,6 +249,13 @@ struct KeyPopup {
     var rows: Int { (options.count + columns - 1) / columns }
     var cellWidth: CGFloat { isEmoji ? 42 : (options.count > 8 ? 34 : 42) }
     var cellHeight: CGFloat { isEmoji && rows > 1 ? 38 : 46 }
+}
+
+/// Touche agrandie à l'appui, comme la vidéo de Hosit.
+struct KeyPreview: Equatable {
+    let label: String
+    let anchor: CGPoint
+    let token: Int
 }
 
 struct Key: Identifiable {
