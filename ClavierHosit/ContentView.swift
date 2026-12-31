@@ -18,7 +18,7 @@ struct ContentView: View {
                     ForEach(KeyPadTheme.allCases) { choice in
                         themeRow(choice)
                     }
-                    Text("Le thème choisi ici est ton aperçu. Pour l'appliquer dans le clavier : appui long sur la virgule ⚙ dans KeyPad, puis choisis le même thème.")
+                    Text("Apple sépare la mémoire de l'application et du clavier : le thème choisi ici ne peut pas arriver tout seul dans le clavier. Pour l'appliquer pour de vrai : dans KeyPad, appui long sur la virgule ⚙, choisis le thème, il s'applique tout de suite.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -27,8 +27,8 @@ struct ContentView: View {
                     Label("Toutes les touches blanches, fond gris clair, comme tes photos", systemImage: "circle.lefthalf.filled")
                     Label("FR / AR en petite taille dans l'espace : toucher, glisser ou appui long pour changer de langue", systemImage: "globe")
                     Label("Clavier arabe comme ta photo, touche voyelles en bas, symboles en 2 pages 123 et #+= comme en français", systemImage: "character.book.closed")
-                    Label("Tous les émojis, 3 953 avec les teintes de peau en appui long, catégories en bas, défilement horizontal", systemImage: "face.smiling")
-                    Label("Appui long sur une touche = bulle avec plus de lettres, sélection bleue, français et arabe", systemImage: "hand.tap")
+                    Label("Tous les émojis, 3 953, barre Rechercher un Emoji en haut comme Apple, 4 rangées de 8, catégories en bas, défilement horizontal", systemImage: "face.smiling")
+                    Label("Appui long instantané = bulle tout de suite, sélection bleue, français et arabe, L donne juste L et @", systemImage: "hand.tap")
                     Label("Clavier agrandi comme ta photo, touches plus grandes, barre d'écriture entière visible", systemImage: "rectangle.expand.vertical")
                     Label("Touche agrandie au-dessus du doigt à chaque appui, comme ta vidéo", systemImage: "hand.tap.fill")
                     Label("Appui long sur la virgule ⚙ = changer le thème", systemImage: "paintpalette")
@@ -41,7 +41,7 @@ struct ContentView: View {
                     Text("Sans internet. Rien de ce que tu écris ne sort de ton iPhone. Aucun accès complet demandé.")
                 }
                 Section {
-                    Text("KeyPad version 1.5")
+                    Text("KeyPad version 1.6")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
