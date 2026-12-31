@@ -65,7 +65,8 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST"
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST"
           test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST")" = "KeyPad"
-          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")" = "1.0"
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")" = "1.1"
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST")" = "2"
           # L'extension clavier doit être embarquée dans l'application.
           test -d "$APP_PATH/PlugIns/ClavierExtension.appex"
           EXT_PLIST="$APP_PATH/PlugIns/ClavierExtension.appex/Info.plist"
