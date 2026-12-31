@@ -81,7 +81,7 @@ final class KeyboardModel: ObservableObject {
         didSet { UserDefaults.standard.set(recentEmojis, forKey: "keypadRecentEmojis") }
     }
 
-    enum Page { case letters, numbers, emojis, themes }
+    enum Page { case letters, numbers, symbols, emojis, themes }
 
     init(controller: KeyboardViewController) {
         self.controller = controller
@@ -133,6 +133,8 @@ final class KeyboardModel: ObservableObject {
             else { shifted = true }
         case .numbers:
             page = .numbers
+        case .symbols:
+            page = .symbols
         case .letters:
             page = .letters
         case .emojis:
@@ -217,7 +219,7 @@ struct KeyPopup {
 struct Key: Identifiable {
     enum Action {
         case text(String), space, returnKey, delete, shift
-        case numbers, letters, emojis, language, theme, globe, harakat
+        case numbers, symbols, letters, emojis, language, theme, globe, harakat
     }
     let id = UUID()
     let label: String
@@ -225,6 +227,8 @@ struct Key: Identifiable {
     var action: Action
     var flex: CGFloat = 1
     var special = false
+    /// Retour bleu des pages 123 et #+=, comme les photos Apple.
+    var accent = false
 }
 
 extension KeyboardViewController: UIInputViewAudioFeedback {
