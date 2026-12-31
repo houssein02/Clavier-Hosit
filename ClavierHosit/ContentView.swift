@@ -28,7 +28,7 @@ struct ContentView: View {
                     Label("FR / AR en petite taille dans l'espace : toucher, glisser ou appui long pour changer de langue", systemImage: "globe")
                     Label("Clavier arabe comme ta photo, touche voyelles en bas, symboles en 2 pages 123 et #+= comme en français", systemImage: "character.book.closed")
                     Label("Tous les émojis, 3 953, barre Rechercher un Emoji en haut comme Apple, 4 rangées de 8, catégories en bas, défilement horizontal", systemImage: "face.smiling")
-                    Label("Appui long instantané = bulle tout de suite, sélection bleue, français et arabe, L donne juste L et @", systemImage: "hand.tap")
+                    Label("Appui long instantané = bulle tout de suite, sélection bleue, français et arabe, juste les autres lettres ou symboles sans la lettre elle-même, L donne juste @", systemImage: "hand.tap")
                     Label("Clavier agrandi comme ta photo, touches plus grandes, barre d'écriture entière visible", systemImage: "rectangle.expand.vertical")
                     Label("Touche agrandie au-dessus du doigt à chaque appui, comme ta vidéo", systemImage: "hand.tap.fill")
                     Label("Appui long sur la virgule ⚙ = changer le thème", systemImage: "paintpalette")
