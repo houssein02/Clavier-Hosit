@@ -39,7 +39,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		000000000000000000000004 /* ClavierHosit.app */ = {isa = PBXFileReference; lastKnownFileType = wrapper.application; path = ClavierHosit.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000004 /* KeyPad.app */ = {isa = PBXFileReference; lastKnownFileType = wrapper.application; path = KeyPad.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000005 /* ClavierExtension.appex */ = {isa = PBXFileReference; lastKnownFileType = wrapper.app-extension; path = ClavierExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		00000000000000000000000A /* ClavierHositApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClavierHositApp.swift; sourceTree = "<group>"; };
 		00000000000000000000000B /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -89,7 +89,7 @@
 		000000000000000000000008 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				000000000000000000000004 /* ClavierHosit.app */,
+				000000000000000000000004 /* KeyPad.app */,
 				000000000000000000000005 /* ClavierExtension.appex */,
 			);
 			name = Products;
@@ -112,8 +112,8 @@
 				00000000000000000000001E /* PBXTargetDependency */,
 			);
 			name = ClavierHosit;
-			productName = ClavierHosit;
-			productReference = 000000000000000000000004 /* ClavierHosit.app */;
+			productName = KeyPad;
+			productReference = 000000000000000000000004 /* KeyPad.app */;
 			productType = "com.apple.product-type.application";
 		};
 		000000000000000000000003 /* ClavierExtension */ = {
@@ -234,7 +234,7 @@
 				INFOPLIST_FILE = ClavierHosit/Info.plist;
 				GENERATE_INFOPLIST_FILE = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hosit.clavier;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = KeyPad;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 			};
 			name = Debug;
@@ -254,7 +254,7 @@
 				INFOPLIST_FILE = ClavierHosit/Info.plist;
 				GENERATE_INFOPLIST_FILE = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hosit.clavier;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = KeyPad;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 			};
 			name = Release;
