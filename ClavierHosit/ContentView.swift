@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var test = ""
+    @State private var theme: KeyPadTheme = ThemeStore.load()
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         NavigationStack {
@@ -12,12 +14,22 @@ struct ContentView: View {
                     step(3, "Ajouter un clavier, puis KeyPad")
                     step(4, "Dans une application, appuie longuement sur 🌐 et choisis KeyPad")
                 }
+                Section("Thème du clavier") {
+                    ForEach(KeyPadTheme.allCases) { choice in
+                        themeRow(choice)
+                    }
+                    Text("Le thème choisi ici est ton aperçu. Pour l'appliquer dans le clavier : appui long sur la virgule 🎨 dans KeyPad, puis choisis le même thème.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 Section("Ton clavier") {
                     Label("Français AZERTY, chiffres 1 à 0 en haut", systemImage: "keyboard")
-                    Label("Arabe en un bouton : عربي / FR", systemImage: "globe")
-                    Label("Bouton 😊 dans le clavier pour les émojis", systemImage: "face.smiling")
+                    Label("Couleurs du clavier iPhone d'origine, clair et sombre", systemImage: "circle.lefthalf.filled")
+                    Label("Arabe dans la barre d'espace : bouton عربي / FR ou glisser sur l'espace", systemImage: "globe")
+                    Label("Clavier arabe comme Apple d'origine, majuscule = voyelles", systemImage: "character.book.closed")
+                    Label("Tous les émojis, catégories en bas comme Apple", systemImage: "face.smiling")
                     Label("Appui long sur une touche = le symbole en petit", systemImage: "hand.tap")
-                    Label("Appui long sur la virgule = thème sombre ou clair", systemImage: "moon")
+                    Label("Appui long sur la virgule 🎨 = changer le thème", systemImage: "paintpalette")
                 }
                 Section("Essayer ici") {
                     TextField("Écris quelque chose…", text: $test, axis: .vertical)
@@ -26,8 +38,46 @@ struct ContentView: View {
                 Section("Vie privée") {
                     Text("Sans internet. Rien de ce que tu écris ne sort de ton iPhone. Aucun accès complet demandé.")
                 }
+                Section {
+                    Text("KeyPad version 1.1")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             .navigationTitle("KeyPad")
+        }
+    }
+
+    private func themeRow(_ choice: KeyPadTheme) -> some View {
+        let palette = choice.palette(systemDark: colorScheme == .dark)
+        return Button {
+            theme = choice
+            ThemeStore.save(choice)
+        } label: {
+            HStack(spacing: 12) {
+                VStack(spacing: 3) {
+                    HStack(spacing: 3) {
+                        ForEach(0..<4, id: \.self) { _ in
+                            RoundedRectangle(cornerRadius: 3).fill(palette.key).frame(height: 13)
+                        }
+                    }
+                    HStack(spacing: 3) {
+                        RoundedRectangle(cornerRadius: 3).fill(palette.special).frame(width: 22, height: 13)
+                        RoundedRectangle(cornerRadius: 3).fill(palette.key).frame(height: 13)
+                        RoundedRectangle(cornerRadius: 3).fill(palette.special).frame(width: 22, height: 13)
+                    }
+                }
+                .padding(6)
+                .frame(width: 86)
+                .background(palette.bg, in: RoundedRectangle(cornerRadius: 8))
+                Text(choice.name)
+                    .foregroundStyle(.primary)
+                Spacer()
+                if theme == choice {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
         }
     }
 
