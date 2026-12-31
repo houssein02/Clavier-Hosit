@@ -19,7 +19,9 @@ final class KeyboardViewController: UIInputViewController {
             host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             host.view.topAnchor.constraint(equalTo: view.topAnchor),
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            view.heightAnchor.constraint(equalToConstant: 302)
+            // Clavier moins haut (1.3) : 248 pt au lieu de 302, pour que
+            // la barre d'écriture reste entière visible au-dessus.
+            view.heightAnchor.constraint(equalToConstant: 248)
         ])
         host.didMove(toParent: self)
         hosting = host
@@ -72,6 +74,9 @@ final class KeyboardModel: ObservableObject {
         didSet { ThemeStore.save(theme) }
     }
     @Published var emojiCategory = 0 // 0 = récents, ensuite les catégories
+    /// Bulle d'appui long affichée au-dessus de la touche ou de l'émoji.
+    @Published var popup: KeyPopup?
+    private var deleteTimer: Timer?
     @Published var recentEmojis: [String] {
         didSet { UserDefaults.standard.set(recentEmojis, forKey: "keypadRecentEmojis") }
     }
@@ -145,11 +150,68 @@ final class KeyboardModel: ObservableObject {
         }
     }
 
-    func longPress(_ key: Key) {
-        if let symbol = key.symbol {
-            controller?.insert(symbol)
+    // MARK: - Bulle d'appui long, sélection bleue
+
+    func showPopup(options: [String], anchor: CGPoint, isEmoji: Bool) {
+        popup = KeyPopup(options: options, selected: 0, anchor: anchor, isEmoji: isEmoji)
+    }
+
+    /// Glisser le doigt déplace la sélection bleue dans la bulle.
+    func updatePopupSelection(translation: CGSize) {
+        guard var current = popup else { return }
+        let col = min(max(Int((translation.width / current.cellWidth).rounded()), 0),
+                      current.columns - 1)
+        let row = current.rows > 1
+            ? min(max(Int((translation.height / current.cellHeight).rounded()), 0),
+                  current.rows - 1)
+            : 0
+        current.selected = min(row * current.columns + col, current.options.count - 1)
+        if current.selected != popup?.selected {
+            popup = current
         }
     }
+
+    /// Relâcher sur un choix de la bulle l'écrit.
+    /// ⚙ ouvre les thèmes, le reste est du texte.
+    func insertPopupOption(_ option: String) {
+        if option == "⚙" {
+            page = .themes
+            return
+        }
+        controller?.insert(option)
+        if shifted && !capsLock { shifted = false }
+    }
+
+    // MARK: - Effacer en appui long
+
+    func beginDeleteRepeat() {
+        stopDeleteRepeat()
+        controller?.deleteBackward()
+        deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
+            self?.controller?.deleteBackward()
+        }
+    }
+
+    func stopDeleteRepeat() {
+        deleteTimer?.invalidate()
+        deleteTimer = nil
+    }
+}
+
+/// Bulle d'appui long : choix de lettres ou variantes d'émoji,
+/// sélection bleue, affichée au-dessus de la touche comme Apple.
+struct KeyPopup {
+    let options: [String]
+    var selected: Int
+    let anchor: CGPoint
+    let isEmoji: Bool
+
+    /// Émojis à beaucoup de variantes (couples) : grille de 5.
+    /// Sinon une seule rangée, comme la bulle Apple.
+    var columns: Int { isEmoji && options.count > 6 ? 5 : options.count }
+    var rows: Int { (options.count + columns - 1) / columns }
+    var cellWidth: CGFloat { isEmoji ? 42 : (options.count > 8 ? 34 : 42) }
+    var cellHeight: CGFloat { isEmoji && rows > 1 ? 38 : 46 }
 }
 
 struct Key: Identifiable {
