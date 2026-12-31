@@ -25,7 +25,12 @@ enum EmojiCatalog {
                 for value in range {
                     guard let scalar = Unicode.Scalar(value) else { continue }
                     let props = scalar.properties
-                    guard props.isEmoji, !props.isEmojiComponent, !props.isEmojiModifier else { continue }
+                    // Pas de propriété isEmojiComponent en Swift : composants
+                    // exclus explicitement (teintes de peau, tags, keycap, ZWJ).
+                    if (0x1F3FB...0x1F3FF).contains(value) { continue }
+                    if (0xE0020...0xE007F).contains(value) { continue }
+                    if value == 0x20E3 || value == 0x200D { continue }
+                    guard props.isEmoji, !props.isEmojiModifier else { continue }
                     // Chiffres, # et * seuls ne sont pas des émojis affichés :
                     // ils sont ajoutés en touches spéciales dans les symboles.
                     if value < 0x2000 { continue }
