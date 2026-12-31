@@ -64,7 +64,7 @@ jobs:
           PLIST="$APP_PATH/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST"
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST"
-          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST")" = "Clavier Hosit"
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST")" = "KeyPad"
           test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")" = "1.0"
           # L'extension clavier doit être embarquée dans l'application.
           test -d "$APP_PATH/PlugIns/ClavierExtension.appex"
