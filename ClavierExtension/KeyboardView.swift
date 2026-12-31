@@ -60,17 +60,18 @@ struct KeyboardView: View {
         Key(label: "ـ" + mark, action: .text(mark))
     }
 
-    /// Clavier arabe même configuration que le clavier Apple d'origine :
-    /// ض ص ث ق ف غ ع ه خ ح ج / ش س ي ب ل ا ت ن م ك ة / ⇧ ظ ط ذ د ز ر و ى ⌫
-    /// Rangée chiffres gardée en haut comme la capture de Hosit.
-    /// Majuscule = voyelles (harakat) et formes hamza, comme Apple.
+    /// Clavier arabe exactement comme la photo de Hosit (Apple) :
+    /// chiffres 1 à 0 en haut, puis
+    /// ض ص ث ق ف غ ع ه خ ح ج / ش س ي ب ل ا ت ن م ك ة /
+    /// ء ظ ط ذ د ز ر و ى + effacer large. Symboles en petit comme photo.
+    /// Voyelles (harakat) et formes hamza : touche voyelles en bas.
     private var arabicRows: [[Key]] {
-        let digits = ["١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "٠"].map { letter($0) }
+        let digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map { letter($0) }
         let r3: [Key] = [
-            Key(label: model.capsLock ? "⇪" : "⇧", action: .shift, flex: 1.35, special: true),
-            letter("ظ"), letter("ط"), letter("ذ"), letter("د"),
-            letter("ز"), letter("ر"), letter("و", "ؤ"), letter("ى"),
-            Key(label: "⌫", action: .delete, flex: 1.35, special: true)
+            letter("ء", "¯"), letter("ظ", "."), letter("ط", "'"), letter("ذ", "؟"),
+            letter("د", "!"), letter("ز", "'"), letter("ر", "~"),
+            letter("و", "ؤ"), letter("ى", "ئ"),
+            Key(label: "⌫", action: .delete, flex: 1.9, special: true)
         ]
         if model.shifted || model.capsLock {
             let s1 = ["ّ", "َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ"].map { harakat($0) }
@@ -78,10 +79,12 @@ struct KeyboardView: View {
             let s2 = ["ؤ", "ئ", "ء", "لا", "؟", "،", "؛", ".", ":", "-", "ـ"].map { letter($0) }
             return [digits, s1, s2, r3]
         }
-        let r1 = ["ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج"].map { letter($0) }
+        let r1 = zip(["ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج"],
+                     ["[", "]", "{", "}", "#", "%", "^", "*", "+", "=", "چ"]).map { letter($0.0, $0.1) }
         let r2: [Key] = [
-            letter("ش"), letter("س"), letter("ي", "ئ"), letter("ب"), letter("ل", "لا"),
-            letter("ا", "أ"), letter("ت"), letter("ن"), letter("م"), letter("ك"), letter("ة")
+            letter("ش", "-"), letter("س", "/"), letter("ي", ":"), letter("ب", "!"),
+            letter("ل", "("), letter("ا", ")"), letter("ت", "€"), letter("ن", "&"),
+            letter("م", "@"), letter("ك", "\""), letter("ة")
         ]
         return [digits, r1, r2, r3]
     }
@@ -122,12 +125,20 @@ struct KeyboardView: View {
         } else {
             keys.append(Key(label: model.arabic ? "أبج" : "ABC", action: .letters, flex: 1.25, special: true))
         }
-        keys.append(Key(label: model.arabic ? "،" : ",", symbol: "🎨",
+        // Virgule avec engrenage en petit comme la photo,
+        // appui long = thèmes.
+        keys.append(Key(label: model.arabic ? "،" : ",", symbol: "⚙",
                         action: .text(model.arabic ? "،" : ","), flex: 0.85, special: true))
         keys.append(Key(label: "😊", action: .emojis, flex: 1.05, special: true))
-        // Barre d'espace : le changement de langue est dedans (bouton عربي / FR
-        // à droite de l'espace, ou glisser sur l'espace).
-        keys.append(Key(label: model.arabic ? "مسافة" : "espace", action: .space, flex: 4.6))
+        // Barre d'espace : FR / AR en petite taille en bas à gauche,
+        // comme les photos. Toucher le petit FR/AR, glisser sur
+        // l'espace ou appui long sur l'espace = changer de langue.
+        keys.append(Key(label: model.arabic ? "AR" : "FR", action: .space,
+                        flex: model.arabic ? 3.9 : 4.6))
+        if model.arabic {
+            // Touche voyelles comme la photo arabe.
+            keys.append(Key(label: "◌ً", action: .harakat, flex: 0.85, special: true))
+        }
         keys.append(Key(label: ".", symbol: "…", action: .text("."), flex: 0.85, special: true))
         keys.append(Key(label: "⏎", action: .returnKey, flex: 1.35, special: true))
         if model.needsGlobe {
@@ -168,40 +179,24 @@ struct KeyboardView: View {
         }
     }
 
-    /// Barre d'espace avec changement de langue intégré :
-    /// toucher = espace, bouton عربي / FR à droite = changer de langue,
-    /// glisser à gauche ou à droite sur l'espace = changer de langue.
+    /// Barre d'espace blanche comme les photos : FR / AR en petite
+    /// taille en bas à gauche. Toucher l'espace = espace, toucher le
+    /// petit FR/AR = changer de langue, glisser sur l'espace ou
+    /// appui long sur l'espace = changer de langue.
     private var spaceKeyView: some View {
-        ZStack {
+        ZStack(alignment: .bottomLeading) {
             RoundedRectangle(cornerRadius: 7)
                 .fill(keyBg)
                 .shadow(color: .black.opacity(palette.isDark ? 0 : 0.25), radius: 0, y: 1)
-            Text(model.arabic ? "مسافة" : "espace")
-                .font(.system(size: 15))
-                .foregroundColor(fg.opacity(0.55))
-            VStack {
-                Spacer()
-                HStack {
-                    Text(model.arabic ? "عربي" : "FR")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(symbolFg)
-                    Spacer()
-                }
-            }
-            .padding(.leading, 8)
-            .padding(.bottom, 4)
-            HStack {
-                Spacer()
-                Text(model.arabic ? "FR" : "عربي")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(palette.accent)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(specialBg, in: Capsule())
-                    .contentShape(Capsule())
-                    .onTapGesture { model.toggleLanguage() }
-            }
-            .padding(.trailing, 5)
+            Text(model.arabic ? "AR" : "FR")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(symbolFg)
+                .padding(.leading, 8)
+                .padding(.bottom, 5)
+                .padding(.trailing, 14)
+                .padding(.top, 14)
+                .contentShape(Rectangle())
+                .onTapGesture { model.toggleLanguage() }
         }
         .contentShape(Rectangle())
         .onTapGesture { model.controller?.insert(" ") }
@@ -225,11 +220,9 @@ struct KeyboardView: View {
         }()
         return ZStack(alignment: .topTrailing) {
             RoundedRectangle(cornerRadius: 7)
-                .fill(isShiftActive ? Color.white : (key.special ? specialBg : keyBg))
+                .fill(isShiftActive ? palette.accent : (key.special ? specialBg : keyBg))
                 .shadow(color: .black.opacity(palette.isDark ? 0 : 0.25), radius: 0, y: 1)
-            Text(displayLabel(key))
-                .font(.system(size: key.label.count > 2 ? 14 : 21))
-                .foregroundColor(isShiftActive ? .black : fg)
+            keyLabel(key, isShiftActive: isShiftActive)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if let symbol = key.symbol {
                 Text(symbol)
@@ -242,13 +235,46 @@ struct KeyboardView: View {
         .contentShape(Rectangle())
         .onTapGesture { model.tap(key) }
         .onLongPressGesture(minimumDuration: 0.35) {
-            if key.symbol == "🎨" {
-                model.tap(Key(label: "🎨", action: .theme))
+            if key.symbol == "⚙" {
+                model.tap(Key(label: "⚙", action: .theme))
             } else if case .delete = key.action {
                 for _ in 0..<12 { model.controller?.deleteBackward() }
             } else {
                 model.longPress(key)
             }
+        }
+    }
+
+    /// Libellés en contour comme les photos : majuscule, effacer,
+    /// émoji et retour en icônes fines, le reste en texte.
+    @ViewBuilder
+    private func keyLabel(_ key: Key, isShiftActive: Bool) -> some View {
+        let color = isShiftActive ? Color.white : fg
+        switch key.action {
+        case .shift:
+            Image(systemName: model.capsLock ? "capslock" : "shift")
+                .font(.system(size: 19, weight: .regular))
+                .foregroundColor(color)
+        case .delete:
+            Image(systemName: "delete.left")
+                .font(.system(size: 20, weight: .regular))
+                .foregroundColor(color)
+        case .emojis:
+            Image(systemName: "face.smiling")
+                .font(.system(size: 22, weight: .regular))
+                .foregroundColor(color)
+        case .returnKey:
+            Image(systemName: "return")
+                .font(.system(size: 19, weight: .regular))
+                .foregroundColor(color)
+        case .globe:
+            Image(systemName: "globe")
+                .font(.system(size: 20, weight: .regular))
+                .foregroundColor(color)
+        default:
+            Text(displayLabel(key))
+                .font(.system(size: key.label.count > 2 ? 14 : 21))
+                .foregroundColor(color)
         }
     }
 
@@ -264,76 +290,93 @@ struct KeyboardView: View {
         return sections
     }
 
+    /// Émojis taille Apple comme la photo : 4 rangées, grandes
+    /// émojis, défilement HORIZONTAL, pas vertical.
     private var emojiPage: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(allEmojiSections.enumerated()), id: \.element.id) { index, section in
-                        Text(section.name)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(symbolFg)
-                            .padding(.horizontal, 6)
-                            .padding(.top, 6)
-                            .id(section.id)
-                        if section.emojis.isEmpty {
-                            Text("Aucun émoji récent")
-                                .font(.system(size: 13))
-                                .foregroundColor(symbolFg)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 8)
-                        } else {
-                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 8), spacing: 2) {
-                                ForEach(section.emojis, id: \.self) { emoji in
-                                    Text(emoji)
-                                        .font(.system(size: 31))
-                                        .frame(height: 43)
-                                        .contentShape(Rectangle())
-                                        .onTapGesture { model.insertEmoji(emoji) }
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 0) {
+                    ForEach(Array(allEmojiSections.enumerated()), id: \.element.id) { _, section in
+                        Group {
+                            if section.emojis.isEmpty {
+                                Text("Aucun émoji récent")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(symbolFg)
+                                    .frame(width: 150)
+                                    .frame(maxHeight: .infinity)
+                            } else {
+                                LazyHGrid(
+                                    rows: Array(repeating: GridItem(.fixed(54), spacing: 3), count: 4),
+                                    spacing: 3
+                                ) {
+                                    ForEach(section.emojis, id: \.self) { emoji in
+                                        Text(emoji)
+                                            .font(.system(size: 34))
+                                            .frame(width: 46, height: 54)
+                                            .contentShape(Rectangle())
+                                            .onTapGesture { model.insertEmoji(emoji) }
+                                    }
                                 }
                             }
-                            .padding(.horizontal, 2)
                         }
-                        Color.clear.frame(height: 1).id("section-\(index)")
+                        .id(section.id)
                     }
                 }
+                .padding(.horizontal, 4)
             }
             .frame(height: 52 * 4 + 21)
             .onChange(of: model.emojiCategory) { newValue in
                 let sections = allEmojiSections
                 guard sections.indices.contains(newValue) else { return }
                 withAnimation {
-                    proxy.scrollTo(sections[newValue].id, anchor: .top)
+                    proxy.scrollTo(sections[newValue].id, anchor: .leading)
                 }
             }
         }
     }
 
-    /// Barre des catégories en bas, comme Apple : ABC, catégories, effacer.
+    /// Barre des catégories en bas, comme la photo : ABC, horloge,
+    /// visage, animal, nourriture, sport, voiture, objet, symbole,
+    /// drapeau, effacer. Icônes en contour.
+    private func categoryIcon(_ id: String) -> String {
+        switch id {
+        case "recents": return "clock"
+        case "smileys": return "face.smiling"
+        case "animals": return "pawprint"
+        case "food": return "carrot"
+        case "activities": return "soccerball"
+        case "travel": return "car"
+        case "objects": return "lightbulb"
+        case "symbols": return "heart"
+        case "flags": return "flag"
+        default: return "face.smiling"
+        }
+    }
+
     private var emojiCategoryBar: some View {
         HStack(spacing: 2) {
             Text(model.arabic ? "أبج" : "ABC")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(fg)
                 .frame(width: 46, height: 44)
-                .background(specialBg, in: RoundedRectangle(cornerRadius: 7))
                 .contentShape(Rectangle())
                 .onTapGesture { model.page = .letters }
             ForEach(Array(allEmojiSections.enumerated()), id: \.element.id) { index, section in
-                Text(section.icon)
-                    .font(.system(size: 19))
+                Image(systemName: categoryIcon(section.id))
+                    .font(.system(size: 19, weight: .regular))
+                    .foregroundColor(fg)
                     .frame(maxWidth: .infinity)
                     .frame(height: 36)
                     .background(
-                        model.emojiCategory == index ? specialBg : Color.clear,
+                        model.emojiCategory == index ? keyBg : Color.clear,
                         in: Capsule())
                     .contentShape(Rectangle())
                     .onTapGesture { model.emojiCategory = index }
             }
-            Text("⌫")
-                .font(.system(size: 19))
+            Image(systemName: "delete.left")
+                .font(.system(size: 20, weight: .regular))
                 .foregroundColor(fg)
                 .frame(width: 46, height: 44)
-                .background(specialBg, in: RoundedRectangle(cornerRadius: 7))
                 .contentShape(Rectangle())
                 .onTapGesture { model.controller?.deleteBackward() }
                 .onLongPressGesture(minimumDuration: 0.35) {
@@ -410,8 +453,9 @@ struct KeyboardView: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundColor(fg)
                 .frame(maxWidth: .infinity)
-            Text("😊")
+            Image(systemName: "face.smiling")
                 .font(.system(size: 20))
+                .foregroundColor(fg)
                 .frame(width: 58, height: 44)
                 .background(specialBg, in: RoundedRectangle(cornerRadius: 7))
                 .contentShape(Rectangle())

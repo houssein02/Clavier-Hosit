@@ -138,6 +138,10 @@ final class KeyboardModel: ObservableObject {
             page = .themes
         case .globe:
             controller?.advanceToNextInputMode()
+        case .harakat:
+            // Touche voyelles arabe : montre / cache les harakat.
+            shifted.toggle()
+            capsLock = false
         }
     }
 
@@ -151,7 +155,7 @@ final class KeyboardModel: ObservableObject {
 struct Key: Identifiable {
     enum Action {
         case text(String), space, returnKey, delete, shift
-        case numbers, letters, emojis, language, theme, globe
+        case numbers, letters, emojis, language, theme, globe, harakat
     }
     let id = UUID()
     let label: String
