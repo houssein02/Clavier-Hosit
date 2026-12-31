@@ -1,6 +1,6 @@
 # KeyPad
 
-Clavier iPhone français AZERTY et arabe, version 1.5 :
+Clavier iPhone français AZERTY et arabe, version 1.6 :
 
 - Toutes les touches blanches, fond gris clair, comme les photos de
   Hosit, pas de touches gris foncé (thème « Apple (automatique) »
@@ -19,8 +19,12 @@ Clavier iPhone français AZERTY et arabe, version 1.5 :
   bordure et ombre, centré sur la touche, gardé 0,18 s après
   le relâchement. En 1.4 il était blanc sur blanc et ne
   durait que le toucher : invisible en frappe rapide, masqué
-  après 0,20 s par la bulle d'appui long. Appui long rapide
-  (bulle après 0,20 s), la bulle remplace l'aperçu
+  après 0,20 s par la bulle d'appui long. Appui long
+  INSTANTANÉ en 1.6 (bulle après 0,10 s, émojis 0,12 s,
+  Hosit la trouvait toujours longue), la bulle remplace
+  l'aperçu. Choix d'appui long comme Apple, sans lettres en
+  trop : L donne juste L et @ (avant aussi ł et ľ), chaque
+  touche vérifiée
 - Rangée chiffres 1 à 0 en haut, symboles en petit sur les touches,
   majuscule, effacer, 123, virgule, point, retour
 - Page 123 exactement comme la photo Apple de Hosit : chiffres /
@@ -28,12 +32,12 @@ Clavier iPhone français AZERTY et arabe, version 1.5 :
   retour bleu. Page #+= exactement comme sa photo : chiffres /
   [ ] { } # % ^ * + = / _ \ | ~ < > $ £ ¥ • / 123 . , ? ! '
   effacer, symboles en petit (‰ † ± ≠ €…), retour bleu
-- Appui long sur une touche = bulle au-dessus avec plus de lettres,
-  sélection bleue, glisser pour choisir, relâcher pour écrire,
-  comme la photo de Hosit. Français (accents é è ê à ù ç…) et
-  arabe (formes hamza, lettre avec harakat). Le symbole en petit
-  est aussi dans la bulle. Appui long sur la virgule : bulle
-  , ; : ⚙, ⚙ ouvre les thèmes
+- Appui long instantané sur une touche = bulle tout de suite
+  au-dessus, sélection bleue, glisser pour choisir, relâcher
+  pour écrire, comme Apple. Français (accents é è ê à ù ç…,
+  L = juste L et @) et arabe (formes hamza, lettre avec
+  harakat). Le symbole en petit est aussi dans la bulle.
+  Appui long sur la virgule : bulle , ; : ⚙, ⚙ ouvre les thèmes
 - FR / AR en petite taille en bas à gauche de l'espace, comme les
   photos : toucher le petit FR/AR, glisser sur l'espace ou appui
   long sur l'espace pour changer de langue
@@ -50,24 +54,34 @@ Clavier iPhone français AZERTY et arabe, version 1.5 :
 - Tous les émojis complets, liste officielle Unicode Emoji 17.0 :
   3 953 émojis accessibles (3 944 séquences fully-qualified + 9
   composants), familles, métiers, séquences ZWJ, drapeaux,
-  symboles, sans rien oublier. Grille de 1 923 émojis de base
-  plus grands, taille Apple (38 pt), 4 rangées, défilement
-  horizontal au doigt corrigé en 1.4 (grille UIKit, en 1.3 les
-  émojis ne défilaient pas du tout), catégories en
-  bas (récents, smileys et personnes, animaux et nature,
-  nourriture et boissons, activités, voyages et lieux, objets,
-  symboles, drapeaux), émojis récents gardés. Appui long sur un
+  symboles, sans rien oublier. Configuration exactement comme
+  la photo Apple de Hosit (1.6) : barre « Rechercher un Emoji »
+  en haut, 4 rangées de 8 grands émojis (36 pt), défilement
+  horizontal au doigt, catégories en bas ABC, horloge, visage,
+  chien, pomme, ballon, voiture, ampoule, cœur, drapeau,
+  effacer. Recherche fonctionnelle en français : toucher la
+  barre, taper le mot avec les lettres dessous (chat, cœur,
+  feu, drapeau maroc…), résultats filtrés, Annuler pour
+  revenir. 1 321 émojis avec mots-clés français, les autres
+  cherchables par leur nom Unicode officiel. Émojis récents
+  gardés. Appui long instantané sur un
   émoji = bulle des 2 030 variantes de teinte de peau, sélection
   bleue, y compris les couples à teintes mixtes en grille.
   Emoji 18.0 est officiel mais pas encore dessiné par Apple sur
   l'iPhone de Hosit (iOS 27.3.1) : le catalogue s'arrête à la
   dernière version réellement affichée par son iPhone
-- Thème du clavier, plusieurs choix : Apple automatique, Apple clair,
-  Apple sombre, vert émeraude et doré, bleu, rose, violet, noir et doré.
-  Choix dans l'application (aperçu) et dans le clavier
-  (appui long sur la virgule, puis ⚙). Sans accès complet,
-  l'application et le clavier ont chacun leur mémoire : appliquer
-  le thème dans le clavier pour le voir tout de suite.
+- Thème du clavier, plusieurs choix : Apple automatique (tout
+  blanc comme les photos), Apple clair (vrai clair Apple,
+  touches spéciales grises, distinct du défaut depuis 1.6 :
+  avant les deux étaient identiques, changer ne montrait
+  rien), Apple sombre, vert émeraude et doré, bleu, rose,
+  violet, noir et doré. Choix dans le clavier (appui long sur
+  la virgule, puis ⚙) : appliqué tout de suite avec retour
+  aux lettres pour le voir en vrai. Sans accès complet ni
+  groupe d'applications, Apple sépare la mémoire de
+  l'application et du clavier : le thème choisi dans
+  l'application est un aperçu, il ne peut pas arriver tout
+  seul dans le clavier, c'est dit dans l'application.
 - Application + extension clavier, iOS 16+, SwiftUI
 - Bundle ID : `com.hosit.clavier`, extension `com.hosit.clavier.keyboard`
 - Sans internet, aucun envoi de données, pas d'accès complet demandé
