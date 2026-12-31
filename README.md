@@ -1,4 +1,4 @@
-# Clavier Hosit
+# KeyPad
 
 Clavier iPhone français AZERTY et arabe, comme la capture de Hosit :
 rangée chiffres 1 à 0 en haut, symboles en petit sur les touches
@@ -18,4 +18,4 @@ pour changer de langue.
 ## Activer sur l'iPhone
 
 Réglages → Général → Clavier → Claviers → Ajouter un clavier →
-Clavier Hosit. Ensuite, appui long sur 🌐 pour le choisir.
+KeyPad. Ensuite, appui long sur 🌐 pour le choisir.
