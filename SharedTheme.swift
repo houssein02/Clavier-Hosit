@@ -55,9 +55,10 @@ enum KeyPadTheme: String, CaseIterable, Identifiable {
     func palette(systemDark: Bool) -> Palette {
         switch self {
         case .apple:
-            // Toujours les touches blanches des photos, même en mode
-            // sombre du téléphone. Le sombre reste un thème au choix.
-            return Self.appleLightPalette
+            // 1.7 : automatique selon le système, demandé par Hosit.
+            // Clair = toutes touches blanches des photos, sombre =
+            // couleurs du clavier iPhone d'origine en mode sombre.
+            return systemDark ? Self.appleDarkPalette : Self.appleLightPalette
         case .appleLight:
             // Vrai clair Apple d'origine, touches spéciales grises :
             // distinct du thème par défaut tout blanc des photos
