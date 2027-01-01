@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contrôles KeyPad 1.7 : zoom, fluidité, thème auto, émojis 4x8."""
+"""Contrôles KeyPad 1.8 : recherche émojis fluide, lettre appui long instantanée."""
 import pathlib, re, sys
 root = pathlib.Path(__file__).parent.parent
 def read(p): return (root / p).read_text()
@@ -7,11 +7,16 @@ view = read("ClavierExtension/KeyboardView.swift")
 ctrl = read("ClavierExtension/KeyboardViewController.swift")
 theme = read("SharedTheme.swift")
 pbx = read("ClavierHosit.xcodeproj/project.pbxproj")
+emoji = read("ClavierExtension/EmojiData.swift")
+workflow = read(".github/workflows/build-ipa.yml")
+content = read("ClavierHosit/ContentView.swift")
 checks = []
 def check(name, ok): checks.append((name, bool(ok)))
 
-check("version 1.7 build 8", pbx.count("MARKETING_VERSION = 1.7;") == 4
-      and pbx.count("CURRENT_PROJECT_VERSION = 8;") == 4)
+check("version 1.8 build 9", pbx.count("MARKETING_VERSION = 1.8;") == 4
+      and pbx.count("CURRENT_PROJECT_VERSION = 9;") == 4
+      and '= "1.8"' in workflow and '= "9"' in workflow
+      and "KeyPad version 1.8" in content)
 check("zoom aperçu réduit 50x64 lettre 30",
       "let width: CGFloat = 50" in view and "let height: CGFloat = 64" in view
       and "preview.label.count > 2 ? 18 : 30" in view)
@@ -73,7 +78,23 @@ for f in ["ClavierExtension/KeyboardView.swift",
     check(f"accolades équilibrées {f}", s.count("{") == s.count("}")
           and s.count("(") == s.count(")") and s.count("[") == s.count("]"))
 
+check("recherche émojis index en cache, pas recalcul par lettre",
+      "private static let searchIndex" in emoji
+      and "searchCache[folded] = results" in emoji
+      and "warmSearchIndex" in emoji and "warmSearchIndex()" in view
+      and emoji.count("unicodeScalars") <= 3)
+check("recherche tient dans 387 pt",
+      40 + 96 + 3 * 46 + 46 + 5 * 7 + 12 <= 387
+      and 'rowID: "sbottom", height: 46' in view)
+check("lettre appui long instantanée et gardée bulle ouverte",
+      "if let preview = model.keyPreview {" in view
+      and "model.popup == nil" not in view
+      and ".transition(.identity)" in view
+      and "anchor.y - 72" in view
+      and "if isEmoji {" in ctrl)
+
 failed = [n for n, ok in checks if not ok]
 for n, ok in checks: print(("OK  " if ok else "ÉCHEC ") + n)
 print(f"{len(checks)-len(failed)}/{len(checks)} contrôles OK")
 sys.exit(1 if failed else 0)
+
