@@ -41,7 +41,7 @@ struct ContentView: View {
                     Text("Sans internet. Rien de ce que tu écris ne sort de ton iPhone. Aucun accès complet demandé.")
                 }
                 Section {
-                    Text("KeyPad version 1.7")
+                    Text("KeyPad version 1.8")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
