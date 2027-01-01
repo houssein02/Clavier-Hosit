@@ -560,6 +560,32 @@ enum EmojiCatalog {
 /// nourriture, sport, voyage, objets, symboles, drapeaux)
 /// montre toute la catégorie.
 extension EmojiCatalog {
+    /// 1.8 : index construit une seule fois. Avant, chaque lettre
+    /// tapée dans la recherche recalculait les mots-clés des
+    /// 3 953 émojis sur le fil principal : clavier bloqué,
+    /// écriture dans le vide selon Hosit.
+    private static let searchIndex: [(item: EmojiItem, words: [String])] = {
+        var index: [(EmojiItem, [String])] = []
+        for category in categories {
+            for item in category.items {
+                let words = fold((keywords[item.value] ?? "") + " "
+                    + item.value.unicodeScalars
+                        .compactMap { $0.properties.name }
+                        .joined(separator: " "))
+                    .split(separator: " ").map(String.init)
+                index.append((item, words))
+            }
+        }
+        return index
+    }()
+    private static var searchCache: [String: [EmojiItem]] = [:]
+
+    /// Prépare l'index en arrière-plan dès l'ouverture des émojis,
+    /// pour que la première lettre de recherche ne bloque rien.
+    static func warmSearchIndex() {
+        DispatchQueue.global(qos: .userInitiated).async { _ = searchIndex.count }
+    }
+
     static func search(_ query: String) -> [EmojiItem] {
         let folded = fold(query).trimmingCharacters(in: .whitespaces)
         guard !folded.isEmpty else {
@@ -583,26 +609,21 @@ extension EmojiCatalog {
             return token.count > 3 && token.hasSuffix("s")
                 ? String(token.dropLast()) : token
         }
+        if let cached = searchCache[folded] { return cached }
         var results: [EmojiItem] = []
-        for category in categories {
-            for item in category.items {
-                let words = fold((keywords[item.value] ?? "") + " "
-                    + item.value.unicodeScalars
-                        .compactMap { $0.properties.name }
-                        .joined(separator: " "))
-                    .split(separator: " ").map(String.init)
-                // Mot entier, ou début de mot si le mot cherché est
-                // assez long : « feu » ne doit pas montrer les feuilles.
-                let matches = tokens.allSatisfy { token in
-                    words.contains(token)
-                        || (token.count >= 4 && words.contains { $0.hasPrefix(token) })
-                }
-                if matches {
-                    results.append(item)
-                    if results.count >= 240 { return results }
-                }
+        for entry in searchIndex {
+            // Mot entier, ou début de mot si le mot cherché est
+            // assez long : « feu » ne doit pas montrer les feuilles.
+            let matches = tokens.allSatisfy { token in
+                entry.words.contains(token)
+                    || (token.count >= 4 && entry.words.contains { $0.hasPrefix(token) })
+            }
+            if matches {
+                results.append(entry.item)
+                if results.count >= 240 { break }
             }
         }
+        searchCache[folded] = results
         return results
     }
 

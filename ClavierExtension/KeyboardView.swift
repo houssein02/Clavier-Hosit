@@ -61,10 +61,13 @@ struct KeyboardView: View {
                         if model.emojiSearching {
                             // Recherche : lettres sous les résultats,
                             // comme Apple, clavier plus haut (387 pt).
+                            // 1.8 : rangées 46 pt en recherche, le
+                            // tout tient dans les 387 pt (avant
+                            // 394 pt, touches coupées/bloquées).
                             ForEach(1..<rows.count, id: \.self) { i in
-                                rowView(rows[i], rowID: "sr\(i)", height: rowHeight)
+                                rowView(rows[i], rowID: "sr\(i)", height: 46)
                             }
-                            rowView(searchBottomRow, rowID: "sbottom", height: rowHeight)
+                            rowView(searchBottomRow, rowID: "sbottom", height: 46)
                         } else {
                             emojiCategoryBar
                         }
@@ -78,7 +81,10 @@ struct KeyboardView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(bg)
 
-                if let preview = model.keyPreview, model.popup == nil {
+                // 1.8 : la lettre reste affichée instantanément
+                // pendant tout l'appui long, même bulle ouverte
+                // (avant la bulle la faisait disparaître).
+                if let preview = model.keyPreview {
                     keyPreviewView(preview, in: geo.size)
                 }
                 if let popup = model.popup {
@@ -173,8 +179,8 @@ struct KeyboardView: View {
         .offset(x: x, y: y)
         .allowsHitTesting(false)
         .zIndex(5)
-        .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
-        .animation(.easeOut(duration: 0.05), value: preview.token)
+        // 1.8 : aucun délai ni animation, lettre instantanée.
+        .transition(.identity)
     }
 
     // MARK: - Rangées
@@ -558,7 +564,11 @@ struct KeyboardView: View {
         guard !options.isEmpty else { return }
         let work = DispatchWorkItem {
             popupKeyID = id
-            model.showPopup(options: options, anchor: anchor, isEmoji: false)
+            // Bulle au-dessus de la lettre agrandie, qui reste
+            // affichée dessous pendant tout l'appui long.
+            model.showPopup(options: options,
+                            anchor: CGPoint(x: anchor.x, y: anchor.y - 72),
+                            isEmoji: false)
         }
         pressWork = work
         // 1.7 : réaction appui long plus rapide, 0,09 s.
@@ -809,6 +819,7 @@ struct KeyboardView: View {
                         .font(.system(size: 17))
                         .foregroundColor(fg)
                         .lineLimit(1)
+                        .truncationMode(.head)
                 }
                 if model.emojiSearching {
                     Text("|")
@@ -829,7 +840,10 @@ struct KeyboardView: View {
             .background(palette.isDark ? specialBg : Color.white.opacity(0.65),
                         in: RoundedRectangle(cornerRadius: 10))
             .contentShape(Rectangle())
-            .onTapGesture { model.emojiSearching = true }
+            .onTapGesture {
+                EmojiCatalog.warmSearchIndex()
+                model.emojiSearching = true
+            }
             if model.emojiSearching {
                 Text("Annuler")
                     .font(.system(size: 16))

@@ -217,6 +217,7 @@ final class KeyboardModel: ObservableObject {
         case .letters:
             page = .letters
         case .emojis:
+            EmojiCatalog.warmSearchIndex()
             page = .emojis
         case .language:
             toggleLanguage()
@@ -234,9 +235,13 @@ final class KeyboardModel: ObservableObject {
     // MARK: - Bulle d'appui long, sélection bleue
 
     func showPopup(options: [String], anchor: CGPoint, isEmoji: Bool) {
-        // La bulle bleue remplace la touche agrandie.
-        previewHideWork?.cancel()
-        keyPreview = nil
+        // 1.8 : pour une touche, la lettre agrandie reste affichée
+        // pendant l'appui long, la bulle s'ouvre au-dessus d'elle.
+        // Pour un émoji, pas de lettre à garder.
+        if isEmoji {
+            previewHideWork?.cancel()
+            keyPreview = nil
+        }
         popup = KeyPopup(options: options, selected: 0, anchor: anchor, isEmoji: isEmoji)
     }
 
