@@ -57,6 +57,14 @@ final class KeyboardViewController: UIInputViewController {
         if let model { model.theme = ThemeStore.load() }
     }
 
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        // 1.7 : clair/sombre automatique en direct si le système change.
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            updateAppearance()
+        }
+    }
+
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
         updateAppearance()
@@ -283,20 +291,39 @@ final class KeyboardModel: ObservableObject {
         if shifted && !capsLock { shifted = false }
     }
 
+    /// 1.7 fluidité : la lettre est insérée dès l'appui (pas au
+    /// relâchement). Si l'appui long ouvre la bulle et qu'un autre
+    /// choix est relâché, on remplace le caractère déjà inséré.
+    func replaceInsertedWithPopupOption(_ option: String) {
+        if emojiSearching && option != "⚙" {
+            if !emojiQuery.isEmpty { emojiQuery.removeLast() }
+            emojiQuery += option
+            if shifted && !capsLock { shifted = false }
+            return
+        }
+        controller?.deleteBackward()
+        if option == "⚙" {
+            page = .themes
+            return
+        }
+        controller?.insert(option)
+        if shifted && !capsLock { shifted = false }
+    }
+
     // MARK: - Effacer en appui long
 
     func beginDeleteRepeat() {
         stopDeleteRepeat()
+        // 1.7 : premier effacement déjà fait dès l'appui dans la vue,
+        // ici seulement la répétition, un peu plus rapide (0,06 s).
         if emojiSearching {
-            if !emojiQuery.isEmpty { emojiQuery.removeLast() }
-            deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
+            deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
                 guard let self, !self.emojiQuery.isEmpty else { return }
                 self.emojiQuery.removeLast()
             }
             return
         }
-        controller?.deleteBackward()
-        deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
+        deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
             self?.controller?.deleteBackward()
         }
     }

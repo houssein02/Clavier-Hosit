@@ -30,6 +30,8 @@ struct KeyboardView: View {
     @State private var pressStart: Date?
     @State private var pressWork: DispatchWorkItem?
     @State private var popupKeyID: String?
+    /// 1.7 fluidité : touche texte déjà insérée dès l'appui.
+    @State private var downInsertedKeyID: String?
 
     var body: some View {
         GeometryReader { geo in
@@ -137,15 +139,13 @@ struct KeyboardView: View {
         .allowsHitTesting(false)
     }
 
-    /// Touche agrandie au-dessus du doigt à chaque appui, comme la
-    /// vidéo de Hosit (e, c, g, h, k ressortent en grand au-dessus
-    /// de la touche, lettre bien visible). Plus grande qu'en 1.4
-    /// (64x82 pt, lettre 40 pt, bordure et ombre marquées : en 1.4
-    /// blanc sur blanc sans bordure, on ne la voyait pas), ancrée
-    /// au centre de la touche, gardée 0,18 s après le relâchement.
+    /// Touche agrandie au-dessus du doigt à chaque appui.
+    /// 1.7 : zoom réduit demandé par Hosit, 50x64 pt, lettre 30 pt
+    /// (avant 64x82, lettre 40), ancrée au centre de la touche,
+    /// gardée 0,10 s après le relâchement pour rester fluide.
     private func keyPreviewView(_ preview: KeyPreview, in size: CGSize) -> some View {
-        let width: CGFloat = 64
-        let height: CGFloat = 82
+        let width: CGFloat = 50
+        let height: CGFloat = 64
         let x = min(max(preview.anchor.x - width / 2, 2), max(2, size.width - width - 2))
         // anchor.y = haut de la touche : l'aperçu finit juste au-dessus.
         // Rangée chiffres en haut : pas de place au-dessus, l'aperçu
@@ -157,14 +157,14 @@ struct KeyboardView: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 11)
                         .stroke(Color.gray.opacity(0.45), lineWidth: 1))
-                .shadow(color: .black.opacity(0.35), radius: 9, y: 3)
+                .shadow(color: .black.opacity(0.30), radius: 5, y: 2)
             Text(preview.label)
-                .font(.system(size: preview.label.count > 2 ? 22 : 40))
+                .font(.system(size: preview.label.count > 2 ? 18 : 30))
                 .foregroundColor(fg)
-                .padding(.top, 10)
+                .padding(.top, 7)
             Triangle()
                 .fill(palette.key)
-                .frame(width: 22, height: 13)
+                .frame(width: 18, height: 10)
                 .rotationEffect(.degrees(180))
                 .offset(x: min(max(preview.anchor.x - x - width / 2, -width / 2 + 13), width / 2 - 13),
                         y: height - 2)
@@ -173,8 +173,8 @@ struct KeyboardView: View {
         .offset(x: x, y: y)
         .allowsHitTesting(false)
         .zIndex(5)
-        .transition(.scale(scale: 0.7, anchor: .bottom).combined(with: .opacity))
-        .animation(.easeOut(duration: 0.09), value: preview.token)
+        .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
+        .animation(.easeOut(duration: 0.05), value: preview.token)
     }
 
     // MARK: - Rangées
@@ -399,8 +399,20 @@ struct KeyboardView: View {
                     }
                 }
         )
-        .onLongPressGesture(minimumDuration: 0.18) {
+        // 1.7 : changement de langue plus rapide, 0,12 s.
+        .onLongPressGesture(minimumDuration: 0.12) {
             model.toggleLanguage()
+        }
+    }
+
+    /// 1.7 : aucun zoom pour shift, 123, suppression et entrer
+    /// (demandé par Hosit), ni ABC / #+=, même famille que 123.
+    private func noZoom(_ key: Key) -> Bool {
+        switch key.action {
+        case .shift, .numbers, .symbols, .letters, .delete, .returnKey:
+            return true
+        default:
+            return false
         }
     }
 
@@ -439,17 +451,20 @@ struct KeyboardView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .contentShape(Rectangle())
-            .scaleEffect(isPressed ? 1.05 : 1)
+            // 1.7 : zoom d'appui réduit (1,02 au lieu de 1,05),
+            // aucun zoom pour shift, 123, suppression, entrer.
+            .scaleEffect(isPressed && !noZoom(key) ? 1.02 : 1)
             .zIndex(isPressed ? 2 : 0)
-            .animation(.easeOut(duration: 0.08), value: isPressed)
+            .animation(.easeOut(duration: 0.05), value: isPressed)
             .gesture(keyGesture(key, id: id, anchor: anchor))
         }
     }
 
-    /// Appui simple = touche. Appui long INSTANTANÉ (1.6, bulle
-    /// après 0,10 s, Hosit la trouvait toujours longue à 0,20 s)
-    /// = bulle au-dessus, sélection bleue, glisser pour choisir,
-    /// relâcher pour écrire. Français et arabe, comme Apple.
+    /// 1.7 fluidité, surtout demandée par Hosit : le caractère est
+    /// inséré dès l'appui, pas au relâchement, comme le clavier
+    /// Apple. Appui long rapide (bulle après 0,09 s) : glisser pour
+    /// choisir, relâcher remplace le caractère déjà inséré.
+    /// Français et arabe, L = juste @, sans la lettre elle-même.
     private func keyGesture(_ key: Key, id: String, anchor: CGPoint) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("keyboard"))
             .onChanged { value in
@@ -457,13 +472,30 @@ struct KeyboardView: View {
                     pressedKeyID = id
                     pressStart = Date()
                     popupKeyID = nil
-                    // Touche agrandie à chaque appui, français, arabe,
-                    // chiffres et symboles, comme la vidéo de Hosit.
+                    downInsertedKeyID = nil
+                    // Aperçu agrandi réduit, jamais pour shift, 123,
+                    // suppression, entrer, espace, émoji, globe.
                     switch key.action {
                     case .space, .emojis, .theme, .globe, .language, .harakat:
                         break
                     default:
-                        model.showKeyPreview(label: displayLabel(key), anchor: anchor)
+                        if !noZoom(key) {
+                            model.showKeyPreview(label: displayLabel(key), anchor: anchor)
+                        }
+                    }
+                    // Insertion immédiate dès l'appui : texte et
+                    // suppression. Les voyelles arabes combinantes
+                    // attendent le relâchement, sinon le remplacement
+                    // par la bulle effacerait aussi la lettre d'avant.
+                    switch key.action {
+                    case .text(let value) where !isCombiningMark(value):
+                        model.tap(key)
+                        downInsertedKeyID = id
+                    case .delete:
+                        model.tap(key)
+                        downInsertedKeyID = id
+                    default:
+                        break
                     }
                     scheduleKeyLongPress(key, id: id, anchor: value.startLocation)
                 } else if popupKeyID == id {
@@ -481,16 +513,18 @@ struct KeyboardView: View {
                 let duration = pressStart.map { Date().timeIntervalSince($0) } ?? 0
                 let moved = abs(value.translation.width) > 30
                     || abs(value.translation.height) > 30
-                // Gardée 0,18 s après le relâchement : en 1.4 elle
-                // disparaissait au relâchement, invisible en frappe
-                // rapide. La bulle d'appui long la remplace.
-                model.hideKeyPreview(after: 0.18)
+                model.hideKeyPreview(after: 0.10)
                 if popupKeyID == id, let popup = model.popup {
-                    model.insertPopupOption(popup.options[popup.selected])
+                    let option = popup.options[popup.selected]
+                    if downInsertedKeyID == id {
+                        model.replaceInsertedWithPopupOption(option)
+                    } else {
+                        model.insertPopupOption(option)
+                    }
+                } else if downInsertedKeyID == id {
+                    // Déjà inséré dès l'appui, rien à refaire.
                 } else if !moved {
-                    if case .delete = key.action {
-                        if duration < 0.25 { model.tap(key) }
-                    } else if case .shift = key.action, duration >= 0.25 {
+                    if case .shift = key.action, duration >= 0.25 {
                         model.capsLock = true
                         model.shifted = false
                     } else {
@@ -499,16 +533,24 @@ struct KeyboardView: View {
                 }
                 model.popup = nil
                 popupKeyID = nil
+                downInsertedKeyID = nil
                 pressedKeyID = nil
                 pressStart = nil
             }
     }
 
+    /// Voyelle arabe combinante (harakat) : insérée au relâchement.
+    private func isCombiningMark(_ value: String) -> Bool {
+        value.count == 1 && ["ّ", "َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ٰ"].contains(value)
+    }
+
     private func scheduleKeyLongPress(_ key: Key, id: String, anchor: CGPoint) {
         if case .delete = key.action {
+            // Premier effacement déjà fait dès l'appui, répétition
+            // après 0,32 s tenue, comme Apple.
             let work = DispatchWorkItem { model.beginDeleteRepeat() }
             pressWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18, execute: work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32, execute: work)
             return
         }
         let options = longPressOptions(for: key)
@@ -519,7 +561,8 @@ struct KeyboardView: View {
             model.showPopup(options: options, anchor: anchor, isEmoji: false)
         }
         pressWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.10, execute: work)
+        // 1.7 : réaction appui long plus rapide, 0,09 s.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.09, execute: work)
     }
 
     /// Appui long : juste les AUTRES lettres ou symboles, sans
@@ -783,7 +826,7 @@ struct KeyboardView: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 40)
-            .background(palette.isDark ? keyBg : Color.white.opacity(0.65),
+            .background(palette.isDark ? specialBg : Color.white.opacity(0.65),
                         in: RoundedRectangle(cornerRadius: 10))
             .contentShape(Rectangle())
             .onTapGesture { model.emojiSearching = true }
@@ -842,7 +885,8 @@ struct KeyboardView: View {
     @ViewBuilder
     private func categoryIconView(_ id: String) -> some View {
         if id == "food" {
-            Text("🍎").font(.system(size: 17))
+            Image(systemName: UIImage(systemName: "apple.logo") != nil ? "apple.logo" : "carrot")
+                .font(.system(size: 18, weight: .regular))
         } else if id == "animals" {
             Image(systemName: UIImage(systemName: "dog") != nil ? "dog" : "pawprint")
                 .font(.system(size: 18, weight: .regular))
@@ -994,7 +1038,8 @@ struct EmojiCollectionView: UIViewRepresentable {
     func makeUIView(context: Context) -> UICollectionView {
         let layout = UICollectionViewFlowLayout()
         layout.scrollDirection = .horizontal
-        layout.itemSize = CGSize(width: 50, height: 46)
+        // 1.7 : 4 lignes de 8 exactement comme la photo de Hosit.
+        layout.itemSize = CGSize(width: 50, height: 45)
         layout.minimumLineSpacing = 3
         layout.minimumInteritemSpacing = 3
         layout.sectionInset = UIEdgeInsets(top: 2, left: 4, bottom: 2, right: 4)
@@ -1009,9 +1054,9 @@ struct EmojiCollectionView: UIViewRepresentable {
         let longPress = UILongPressGestureRecognizer(
             target: context.coordinator,
             action: #selector(Coordinator.handleLongPress(_:)))
-        // Appui long plus rapide (1.4), annulé dès que le doigt
-        // glisse pour défiler.
-        longPress.minimumPressDuration = 0.12
+        // 1.7 : appui long émoji plus rapide, 0,08 s, annulé dès
+        // que le doigt glisse pour défiler.
+        longPress.minimumPressDuration = 0.08
         longPress.allowableMovement = 12
         collection.addGestureRecognizer(longPress)
         context.coordinator.collectionView = collection
@@ -1029,7 +1074,7 @@ struct EmojiCollectionView: UIViewRepresentable {
            let layout = collection.collectionViewLayout as? UICollectionViewFlowLayout {
             let cellW = (collection.bounds.width - 8 - 7 * 3) / 8
             if abs(layout.itemSize.width - cellW) > 0.5 {
-                layout.itemSize = CGSize(width: cellW, height: 46)
+                layout.itemSize = CGSize(width: cellW, height: 45)
                 layout.invalidateLayout()
             }
         }
@@ -1169,13 +1214,13 @@ struct EmojiCollectionView: UIViewRepresentable {
     }
 }
 
-/// Cellule émoji : grand émoji taille Apple (36 pt), 8 par rangée.
+/// Cellule émoji : grand émoji taille Apple (34 pt), 4 lignes de 8.
 final class EmojiCell: UICollectionViewCell {
     let label = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        label.font = .systemFont(ofSize: 36)
+        label.font = .systemFont(ofSize: 34)
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.7
